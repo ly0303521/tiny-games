@@ -1,0 +1,11 @@
+{
+  "name": "wobble-sky-tower",
+  "version": "0.1.0",
+  "description": "晃晃云端塔 - 治愈系轻物理拼积木 H5 原型（适配微信小游戏）",
+  "scripts": {
+    "dev": "python3 -m http.server 8090"
+  },
+  "dependencies": {
+    "matter-js": "^0.20.0"
+  }
+}

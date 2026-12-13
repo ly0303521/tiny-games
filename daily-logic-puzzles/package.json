@@ -1,0 +1,19 @@
+{
+  "name": "daily-logic-puzzles",
+  "version": "0.1.0",
+  "description": "每日逻辑 · 皇冠与连线 (Queens & Zip) - 零美术极简每日益智微信小游戏",
+  "scripts": {
+    "dev": "python3 -m http.server 8081",
+    "test:puzzles": "node scripts/verify-puzzles.js",
+    "wx:preview": "node scripts/wechat-ci.js preview",
+    "wx:upload": "node scripts/wechat-ci.js upload"
+  },
+  "keywords": [
+    "wechat-minigame",
+    "queens",
+    "zip",
+    "daily-puzzle",
+    "logic"
+  ],
+  "license": "MIT"
+}

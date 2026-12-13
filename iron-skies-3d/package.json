@@ -1,0 +1,15 @@
+{
+  "name": "iron-skies-3d",
+  "version": "1.0.0",
+  "description": "铁翼雷霆 3D：WebGL 坦克与武装直升机陆空对战，支持浏览器多人联机，并可接入微信小程序",
+  "scripts": {
+    "start": "node server/server.js",
+    "sync:mp": "node scripts/sync-miniprogram.js",
+    "test": "node scripts/verify-game.js",
+    "wx:preview": "node scripts/wechat-ci.js preview",
+    "wx:upload": "node scripts/wechat-ci.js upload",
+    "mp:preview": "node scripts/wechat-ci.js mp-preview",
+    "mp:upload": "node scripts/wechat-ci.js mp-upload"
+  },
+  "license": "MIT"
+}

@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>晃晃云端塔 · 治愈系物理拼积木</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div id="app-backdrop">
+    <div id="phone-shell">
+      <!-- Top HUD -->
+      <header id="hud" class="hud hidden">
+        <div class="hud-left">
+          <div class="stat-pill score-pill">
+            <span class="stat-label">得分</span>
+            <span id="hud-score" class="stat-value">0</span>
+          </div>
+          <div class="mini-metrics">
+            <span class="metric-chip" title="当前高度与高度倍率">
+              🏔️ <b id="hud-height">0.0m</b>
+              <em id="hud-height-mult">×1.0</em>
+            </span>
+            <span class="metric-chip" title="建筑宽广宏伟度倍率">
+              🏛️ <b id="hud-size-label">紧凑</b>
+              <em id="hud-size-mult">×1.0</em>
+            </span>
+          </div>
+        </div>
+
+        <div class="hud-right">
+          <div class="hud-top-row">
+            <div id="hud-hearts" class="hearts-bar" title="剩余生命值"></div>
+            <button id="btn-overview" class="icon-btn" title="切换全景视角">🔍</button>
+            <button id="btn-mute" class="icon-btn" title="音效开关">🔊</button>
+          </div>
+          <div class="next-box" title="下一块积木预览">
+            <span class="next-label">下一块</span>
+            <canvas id="next-preview-canvas" width="64" height="52"></canvas>
+            <span id="next-mat-badge" class="mat-tag">原木</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- Live Milestone / Status Banner -->
+      <div id="toast-banner" class="toast-banner hidden"></div>
+
+      <!-- Main Physics Canvas -->
+      <main id="stage-wrap">
+        <canvas id="game-canvas"></canvas>
+
+        <!-- Current Block Hint Pill -->
+        <div id="active-block-bar" class="active-block-bar hidden">
+          <span id="active-block-name">原木 · 宽木梁</span>
+          <span id="active-block-bonus" class="bonus-chip">基础 +40</span>
+          <span id="active-glue-tag" class="glue-chip hidden">🍯 已涂胶水</span>
+        </div>
+
+        <!-- Wind Indicator (appears at higher altitude) -->
+        <div id="wind-pill" class="wind-pill hidden">
+          <span id="wind-icon">🍃</span>
+          <span id="wind-text">微风</span>
+        </div>
+
+        <!-- Reroll 3-Pick-1 Modal -->
+        <div id="reroll-modal" class="overlay-modal hidden">
+          <div class="modal-card reroll-card">
+            <div class="modal-header">
+              <h3>🎲 重选积木 · 三选一</h3>
+              <p>挑选一块最适合当前塔顶的积木</p>
+            </div>
+            <div id="reroll-options" class="reroll-options"></div>
+            <button id="btn-reroll-cancel" class="btn-ghost-sm">取消（不消耗道具）</button>
+          </div>
+        </div>
+
+        <!-- Simulated Ad Refill Modal -->
+        <div id="refill-modal" class="overlay-modal hidden">
+          <div class="modal-card refill-card">
+            <div class="refill-emoji" id="refill-emoji">🎲</div>
+            <h3 id="refill-title">道具用完啦！</h3>
+            <p id="refill-desc">模拟微信激励视频广告，免费领取 +2 个道具继续冲榜</p>
+            <div class="refill-progress-wrap hidden" id="refill-progress-wrap">
+              <div class="refill-progress-bar" id="refill-progress-bar"></div>
+            </div>
+            <div class="modal-actions">
+              <button id="btn-refill-watch" class="btn-primary">🎬 模拟领道具 (+2)</button>
+              <button id="btn-refill-cancel" class="btn-ghost-sm">先不用</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Title / Start Overlay -->
+        <div id="title-overlay" class="overlay-screen">
+          <div class="title-badge">微信小游戏 · H5 精致试玩版</div>
+          <h1 class="game-title">晃晃云端塔</h1>
+          <p class="game-subtitle">拼得越高、越大，得分翻倍！<br/>巧用特殊材质与救场道具，挑战重力极限</p>
+
+          <div class="feature-pills">
+            <span>🪵 11种奇趣积木</span>
+            <span>🧊 5种物理材质</span>
+            <span>🍯 4大救场道具</span>
+            <span>✨ 表情动态天空</span>
+          </div>
+
+          <div class="best-record-card" id="title-best-card">
+            <div>最高分 <b id="title-best-score">0</b></div>
+            <div class="divider"></div>
+            <div>最高塔 <b id="title-best-height">0.0m</b></div>
+          </div>
+
+          <button id="btn-start" class="btn-start">开始造塔</button>
+
+          <div class="controls-hint">
+            <span>👆 左右拖动屏幕对准位置</span>
+            <span>↻ 按钮或 <kbd>R</kbd> 旋转 · ⬇ 按钮或 <kbd>空格</kbd> 放下</span>
+          </div>
+        </div>
+
+        <!-- Game Over Postcard Overlay -->
+        <div id="gameover-overlay" class="overlay-screen hidden">
+          <div class="postcard">
+            <div class="postcard-header">
+              <span class="postcard-tag">☁️ 云端建筑明信片</span>
+              <span id="go-title-badge" class="rank-badge">平衡大师</span>
+            </div>
+
+            <div class="postcard-preview-wrap">
+              <canvas id="postcard-canvas" width="240" height="210"></canvas>
+            </div>
+
+            <div class="postcard-stats">
+              <div class="pstat">
+                <span>最终得分</span>
+                <strong id="go-score">0</strong>
+              </div>
+              <div class="pstat">
+                <span>建筑高度</span>
+                <strong id="go-height">0.0m</strong>
+              </div>
+              <div class="pstat">
+                <span>稳固积木</span>
+                <strong id="go-blocks">0块</strong>
+              </div>
+              <div class="pstat">
+                <span>最高宽广</span>
+                <strong id="go-width">×1.0</strong>
+              </div>
+            </div>
+
+            <div id="go-new-record" class="new-record-banner hidden">🎉 刷新个人历史最高纪录！</div>
+
+            <div class="postcard-actions">
+              <button id="btn-restart" class="btn-primary">再来一局</button>
+              <button id="btn-save-postcard" class="btn-secondary">保存明信片</button>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <!-- Bottom Control Dock (Actions + Props) -->
+      <footer id="control-dock" class="control-dock hidden">
+        <!-- Primary Action Row -->
+        <div class="action-row">
+          <button id="btn-rotate-left" class="act-btn act-rot" title="逆时针旋转90° (Q)">
+            <span class="act-icon">↺</span>
+            <span class="act-txt">左转</span>
+          </button>
+          <button id="btn-drop" class="act-btn act-drop" title="放下积木 (空格)">
+            <span class="act-icon">⬇</span>
+            <span class="act-txt">放下积木</span>
+          </button>
+          <button id="btn-rotate-right" class="act-btn act-rot" title="顺时针旋转90° (R)">
+            <span class="act-icon">↻</span>
+            <span class="act-txt">右转</span>
+          </button>
+        </div>
+
+        <!-- 4 Props Row -->
+        <div class="props-row">
+          <button class="prop-btn" data-prop="reroll" id="prop-reroll" title="三选一重选积木 (1)">
+            <span class="prop-emoji">🎲</span>
+            <span class="prop-name">重选</span>
+            <span class="prop-count" id="count-reroll">3</span>
+          </button>
+          <button class="prop-btn" data-prop="glue" id="prop-glue" title="给当前积木涂超级胶水，落地即焊死 (2)">
+            <span class="prop-emoji">🍯</span>
+            <span class="prop-name">胶水</span>
+            <span class="prop-count" id="count-glue">2</span>
+          </button>
+          <button class="prop-btn" data-prop="slab" id="prop-slab" title="将当前积木变成稳固大平板 (3)">
+            <span class="prop-emoji">🧱</span>
+            <span class="prop-name">大平板</span>
+            <span class="prop-count" id="count-slab">2</span>
+          </button>
+          <button class="prop-btn" data-prop="undo" id="prop-undo" title="撤销上一步落块 (4)">
+            <span class="prop-emoji">⏪</span>
+            <span class="prop-name">撤回</span>
+            <span class="prop-count" id="count-undo">2</span>
+          </button>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <script src="./vendor/matter.min.js"></script>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

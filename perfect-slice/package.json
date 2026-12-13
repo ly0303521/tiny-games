@@ -1,0 +1,19 @@
+{
+  "name": "perfect-slice",
+  "version": "0.1.0",
+  "description": "完美一刀切 · 50/50 几何等分 - 零依赖包豪斯折纸风格微信小游戏与网页双端作品",
+  "scripts": {
+    "dev": "python3 -m http.server 8083",
+    "test": "node scripts/verify-game.js",
+    "wx:preview": "node scripts/wechat-ci.js preview",
+    "wx:upload": "node scripts/wechat-ci.js upload"
+  },
+  "keywords": [
+    "wechat-minigame",
+    "perfect-slice",
+    "geometry-puzzle",
+    "casual-game",
+    "html5-canvas"
+  ],
+  "license": "MIT"
+}

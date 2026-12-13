@@ -1,0 +1,20 @@
+{
+  "name": "sandtris-flow",
+  "version": "0.1.0",
+  "description": "流沙方块 · 像素解压 (Sandtris Flow) - 零依赖元胞自动机流沙俄罗斯方块微信小游戏",
+  "scripts": {
+    "dev": "python3 -m http.server 8083",
+    "test": "node scripts/verify-game.js",
+    "wx:preview": "node scripts/wechat-ci.js preview",
+    "wx:upload": "node scripts/wechat-ci.js upload"
+  },
+  "keywords": [
+    "wechat-minigame",
+    "sandtris",
+    "falling-sand",
+    "cellular-automata",
+    "tetris",
+    "casual-game"
+  ],
+  "license": "MIT"
+}

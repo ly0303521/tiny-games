@@ -1,0 +1,18 @@
+{
+  "name": "arrow-escape-pop",
+  "version": "0.1.0",
+  "description": "箭箭脱困 · 极简物理消除 - 零美术高爽感微信小游戏",
+  "scripts": {
+    "dev": "python3 -m http.server 8082",
+    "test:levels": "node scripts/verify-levels.js",
+    "wx:preview": "node scripts/wechat-ci.js preview",
+    "wx:upload": "node scripts/wechat-ci.js upload"
+  },
+  "keywords": [
+    "wechat-minigame",
+    "arrow-escape",
+    "physics-puzzle",
+    "casual-game"
+  ],
+  "license": "MIT"
+}

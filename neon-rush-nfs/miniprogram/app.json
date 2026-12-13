@@ -1,0 +1,13 @@
+{
+  "pages": [
+    "pages/race/race"
+  ],
+  "window": {
+    "navigationStyle": "custom",
+    "backgroundColor": "#050814",
+    "backgroundTextStyle": "light",
+    "disableScroll": true
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json"
+}

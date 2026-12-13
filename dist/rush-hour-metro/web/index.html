@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>早高峰挤地铁 · 微信小游戏预览</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at top, #1e293b 0%, #090d16 70%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    .phone-frame {
+      position: relative;
+      width: min(100vw, 420px);
+      height: min(100vh, 880px);
+      aspect-ratio: 390 / 844;
+      border-radius: 26px;
+      overflow: hidden;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.65), 0 0 0 2px rgba(148, 163, 184, 0.25);
+      background: #0f172a;
+    }
+    @media (max-width: 480px) {
+      .phone-frame {
+        width: 100vw;
+        height: 100vh;
+        border-radius: 0;
+        box-shadow: none;
+      }
+    }
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+    #game-canvas:active {
+      cursor: grabbing;
+    }
+  </style>
+</head>
+<body>
+  <div class="phone-frame">
+    <canvas id="game-canvas"></canvas>
+  </div>
+
+  <script src="../src/platform.js"></script>
+  <script src="../src/audio.js"></script>
+  <script src="../src/levels.js"></script>
+  <script src="../src/physics.js"></script>
+  <script src="../src/renderer.js"></script>
+  <script src="../src/game.js"></script>
+  <script>
+    (function () {
+      const M = window.MetroGame;
+      const platform = M.Platform.createPlatform({
+        canvas: document.getElementById('game-canvas')
+      });
+      const audio = M.Audio.createAudio();
+      const game = M.Game.createGame({
+        platform: platform,
+        audio: audio,
+        levels: M.Levels,
+        physics: M.Physics,
+        renderer: M.Renderer
+      });
+      game.start();
+    })();
+  </script>
+</body>
+</html>

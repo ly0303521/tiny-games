@@ -1,0 +1,19 @@
+{
+  "name": "hue-sort-zen",
+  "version": "0.1.0",
+  "description": "极简色感 · 渐变大师 (Hue Sort Zen) - OKLab 感知均匀色彩排序微信小游戏",
+  "scripts": {
+    "dev": "python3 -m http.server 8082",
+    "test:game": "node scripts/verify-game.js",
+    "wx:preview": "node scripts/wechat-ci.js preview",
+    "wx:upload": "node scripts/wechat-ci.js upload"
+  },
+  "keywords": [
+    "wechat-minigame",
+    "hue-sort",
+    "oklab",
+    "color-puzzle",
+    "zen-game"
+  ],
+  "license": "MIT"
+}

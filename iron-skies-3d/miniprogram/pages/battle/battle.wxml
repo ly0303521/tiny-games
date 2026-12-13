@@ -1,0 +1,24 @@
+<view class="stage">
+  <canvas type="webgl" id="gl-canvas" class="layer" disable-scroll="true"></canvas>
+  <canvas
+    type="2d"
+    id="hud-canvas"
+    class="layer hud"
+    disable-scroll="true"
+    bindtouchstart="onTouchStart"
+    bindtouchmove="onTouchMove"
+    bindtouchend="onTouchEnd"
+    bindtouchcancel="onTouchCancel"
+  ></canvas>
+  <view class="server-chip" bindtap="onEditServer">{{serverLabel}}</view>
+  <view class="prompt-mask" wx:if="{{promptShow}}" catchtouchstart="noop" catchtouchmove="noop">
+    <view class="prompt-card">
+      <text class="prompt-title">{{promptTitle}}</text>
+      <input class="prompt-input" value="{{promptValue}}" focus="{{promptShow}}" bindinput="onPromptInput" />
+      <view class="prompt-actions">
+        <view class="prompt-btn ghost" bindtap="onPromptCancel">取消</view>
+        <view class="prompt-btn" bindtap="onPromptOk">确定</view>
+      </view>
+    </view>
+  </view>
+</view>

@@ -1,0 +1,24 @@
+{
+  "description": "《铁翼雷霆 3D》微信小程序。用 WebGL 画战场，用 2D 画布叠 HUD。",
+  "packOptions": {
+    "ignore": []
+  },
+  "setting": {
+    "urlCheck": false,
+    "es6": true,
+    "enhance": true,
+    "postcss": true,
+    "minified": true,
+    "newFeature": true,
+    "babelSetting": {
+      "ignore": [],
+      "disablePlugins": [],
+      "outputPath": ""
+    }
+  },
+  "compileType": "miniprogram",
+  "libVersion": "3.4.0",
+  "appid": "touristappid",
+  "projectname": "iron-skies-3d-miniprogram",
+  "condition": {}
+}

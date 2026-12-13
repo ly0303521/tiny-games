@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>落子成链 · Drop7 (Drop7 Chain)</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at top, #172544 0%, #050814 76%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    .phone-frame {
+      position: relative;
+      width: min(100vw, 410px);
+      height: min(100vh, 868px);
+      aspect-ratio: 390 / 844;
+      border-radius: 28px;
+      overflow: hidden;
+      box-shadow: 0 28px 76px rgba(0, 0, 0, 0.72), 0 0 0 2px rgba(56, 189, 248, 0.25);
+      background: #080D1B;
+    }
+    @media (max-width: 480px) {
+      .phone-frame {
+        width: 100vw;
+        height: 100vh;
+        border-radius: 0;
+        box-shadow: none;
+      }
+    }
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="phone-frame">
+    <canvas id="game-canvas"></canvas>
+  </div>
+
+  <script src="../src/prng.js"></script>
+  <script src="../src/drop7-engine.js"></script>
+  <script src="../src/platform.js"></script>
+  <script src="../src/audio.js"></script>
+  <script src="../src/renderer.js"></script>
+  <script src="../src/game.js"></script>
+  <script>
+    (function () {
+      const D = window.Drop7Chain;
+      const platform = D.Platform.createPlatform({
+        canvas: document.getElementById('game-canvas')
+      });
+      const audio = D.Audio.createAudio();
+      const game = D.Game.createGame({
+        platform: platform,
+        audio: audio,
+        prng: D.PRNG,
+        engine: D.Engine,
+        renderer: D.Renderer
+      });
+      window.__DROP7_GAME__ = game;
+      game.start();
+    })();
+  </script>
+</body>
+</html>

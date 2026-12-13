@@ -1,0 +1,19 @@
+{
+  "name": "neon-laser-box",
+  "version": "1.0.0",
+  "description": "暗盒激光 · 霓虹光路 (Neon Laser Box) - 双模式零依赖赛博极简光路与暗盒推理微信小游戏",
+  "scripts": {
+    "dev": "python3 -m http.server 8084",
+    "test": "node scripts/verify-game.js",
+    "wx:preview": "node scripts/wechat-ci.js preview",
+    "wx:upload": "node scripts/wechat-ci.js upload"
+  },
+  "keywords": [
+    "wechat-minigame",
+    "laser-puzzle",
+    "black-box",
+    "optics",
+    "cyberpunk"
+  ],
+  "license": "MIT"
+}

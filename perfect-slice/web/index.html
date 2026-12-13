@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>完美一刀切 · 50/50 几何等分 (Perfect Slice)</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at top, #35302c 0%, #171412 78%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    }
+    .phone-frame {
+      position: relative;
+      width: min(100vw, 410px);
+      height: min(100vh, 868px);
+      aspect-ratio: 390 / 844;
+      border-radius: 28px;
+      overflow: hidden;
+      box-shadow: 0 28px 76px rgba(0, 0, 0, 0.58), 0 0 0 2px rgba(250, 248, 245, 0.16);
+      background: #FAF8F5;
+    }
+    @media (max-width: 480px) {
+      .phone-frame {
+        width: 100vw;
+        height: 100vh;
+        border-radius: 0;
+        box-shadow: none;
+      }
+    }
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+  </style>
+</head>
+<body>
+  <div class="phone-frame">
+    <canvas id="game-canvas"></canvas>
+  </div>
+
+  <script src="../src/prng.js"></script>
+  <script src="../src/geometry.js"></script>
+  <script src="../src/levels.js"></script>
+  <script src="../src/platform.js"></script>
+  <script src="../src/audio.js"></script>
+  <script src="../src/renderer.js"></script>
+  <script src="../src/game.js"></script>
+  <script>
+    (function () {
+      const P = window.PerfectSlice;
+      const platform = P.Platform.createPlatform({
+        canvas: document.getElementById('game-canvas')
+      });
+      const audio = P.Audio.createAudio();
+      const game = P.Game.createGame({
+        platform: platform,
+        audio: audio,
+        prng: P.PRNG,
+        geometry: P.Geometry,
+        levels: P.Levels,
+        renderer: P.Renderer
+      });
+      window.__PERFECT_SLICE_GAME__ = game;
+      game.start();
+    })();
+  </script>
+</body>
+</html>

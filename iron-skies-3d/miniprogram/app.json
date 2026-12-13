@@ -1,0 +1,14 @@
+{
+  "pages": [
+    "pages/battle/battle"
+  ],
+  "window": {
+    "navigationStyle": "custom",
+    "backgroundColor": "#05080f",
+    "backgroundTextStyle": "light",
+    "pageOrientation": "landscape",
+    "disableScroll": true
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json"
+}

@@ -1,0 +1,23 @@
+{
+  "name": "neon-rush-nfs",
+  "version": "1.0.0",
+  "description": "极速霓虹 · 街头狂飙 (Neon Rush NFS) - 零外部素材伪3D极品飞车竞速游戏，同时支持微信小程序 Canvas 2D 页面与微信小游戏",
+  "scripts": {
+    "dev": "python3 -m http.server 8085",
+    "sync:mp": "node scripts/sync-miniprogram.js",
+    "test": "node scripts/verify-game.js",
+    "wx:preview": "node scripts/wechat-ci.js preview",
+    "wx:upload": "node scripts/wechat-ci.js upload",
+    "mp:preview": "node scripts/wechat-ci.js mp-preview",
+    "mp:upload": "node scripts/wechat-ci.js mp-upload"
+  },
+  "keywords": [
+    "wechat-miniprogram",
+    "wechat-minigame",
+    "racing",
+    "need-for-speed",
+    "pseudo-3d",
+    "canvas-2d"
+  ],
+  "license": "MIT"
+}

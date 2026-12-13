@@ -1,0 +1,12 @@
+<view class="race-container">
+  <canvas
+    type="2d"
+    id="race-canvas"
+    class="race-canvas"
+    disable-scroll="true"
+    bindtouchstart="onTouchStart"
+    bindtouchmove="onTouchMove"
+    bindtouchend="onTouchEnd"
+    bindtouchcancel="onTouchCancel"
+  ></canvas>
+</view>

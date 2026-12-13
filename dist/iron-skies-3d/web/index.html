@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>铁翼雷霆 3D · 坦克与武装直升机</title>
+  <style>
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #05080f;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    #stage {
+      position: fixed;
+      inset: 0;
+    }
+    #gl-canvas, #hud-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    #hud-canvas {
+      z-index: 2;
+      background: transparent;
+    }
+    #boot-error {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 5;
+      padding: 48px 24px;
+      color: #fecaca;
+      font: 16px/1.6 "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: #0b1220;
+    }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="gl-canvas"></canvas>
+    <canvas id="hud-canvas"></canvas>
+  </div>
+  <div id="boot-error"></div>
+  <script src="../src/math3d.js"></script>
+  <script src="../src/config.js"></script>
+  <script src="../src/terrain.js"></script>
+  <script src="../src/mesh-builder.js"></script>
+  <script src="../src/simulation.js"></script>
+  <script src="../src/webgl-renderer.js"></script>
+  <script src="../src/hud-renderer.js"></script>
+  <script src="../src/audio.js"></script>
+  <script src="../src/platform.js"></script>
+  <script src="../src/network.js"></script>
+  <script src="../src/game.js"></script>
+  <script>
+    (function () {
+      var errorBox = document.getElementById('boot-error');
+      try {
+        var platform = IronSkies.Platform.createPlatform({});
+        if (!platform.gl) throw new Error('当前浏览器没有可用的 WebGL。');
+        var audio = IronSkies.Audio.createAudio();
+        var game = IronSkies.Game.createGame({
+          platform: platform,
+          audio: audio
+        });
+        game.start();
+      } catch (err) {
+        errorBox.style.display = 'block';
+        errorBox.textContent = '铁翼雷霆 3D 启动失败：' + (err && err.message ? err.message : err);
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,31 @@
+{
+  "description": "《铁翼雷霆 3D》微信小游戏项目配置",
+  "packOptions": {
+    "ignore": [
+      { "type": "folder", "value": "web" },
+      { "type": "folder", "value": "miniprogram" },
+      { "type": "folder", "value": "scripts" },
+      { "type": "folder", "value": "server" },
+      { "type": "file", "value": "README.md" },
+      { "type": "file", "value": "package.json" }
+    ]
+  },
+  "setting": {
+    "urlCheck": false,
+    "es6": true,
+    "enhance": true,
+    "postcss": false,
+    "minified": true,
+    "newFeature": true,
+    "babelSetting": {
+      "ignore": [],
+      "disablePlugins": [],
+      "outputPath": ""
+    }
+  },
+  "compileType": "game",
+  "libVersion": "3.4.0",
+  "appid": "touristappid",
+  "projectname": "iron-skies-3d",
+  "condition": {}
+}

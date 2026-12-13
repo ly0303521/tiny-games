@@ -1,0 +1,9 @@
+{
+  "desc": "铁翼雷霆 3D",
+  "rules": [
+    {
+      "action": "allow",
+      "page": "*"
+    }
+  ]
+}

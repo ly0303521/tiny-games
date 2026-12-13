@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>极速霓虹 · 街头狂飙 (Neon Rush NFS)</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at top, #1E1B4B 0%, #070B19 56%, #02040A 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 28px;
+      overflow: hidden;
+      font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+      color: #E2E8F0;
+    }
+    .phone-frame {
+      position: relative;
+      width: min(100vw, 410px);
+      height: min(100vh, 868px);
+      aspect-ratio: 390 / 844;
+      border-radius: 28px;
+      overflow: hidden;
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.85), 0 0 0 2px rgba(56, 189, 248, 0.35), 0 0 42px rgba(244, 63, 94, 0.18);
+      background: #050814;
+    }
+    .desktop-guide {
+      width: 240px;
+      padding: 18px 18px 20px;
+      border-radius: 20px;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(56, 189, 248, 0.24);
+      line-height: 1.65;
+      font-size: 13px;
+    }
+    .desktop-guide h2 {
+      font-size: 16px;
+      font-weight: 900;
+      color: #38BDF8;
+      margin-bottom: 10px;
+    }
+    .desktop-guide .kbd-row {
+      display: flex;
+      justify-content: space-between;
+      margin: 6px 0;
+      color: #CBD5E1;
+    }
+    .desktop-guide kbd {
+      background: rgba(30, 41, 59, 0.95);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 6px;
+      padding: 1px 7px;
+      font-size: 11px;
+      font-weight: 800;
+      color: #F8FAFC;
+    }
+    .desktop-guide .tip {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(148, 163, 184, 0.18);
+      font-size: 12px;
+      color: #94A3B8;
+    }
+    @media (max-width: 760px) {
+      .desktop-guide { display: none; }
+    }
+    @media (max-width: 480px) {
+      .phone-frame {
+        width: 100vw;
+        height: 100vh;
+        border-radius: 0;
+        box-shadow: none;
+      }
+    }
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="phone-frame">
+    <canvas id="game-canvas"></canvas>
+  </div>
+
+  <aside class="desktop-guide">
+    <h2>🏎️ 桌面 / 触屏操作</h2>
+    <div class="kbd-row"><span>左右转向</span><span><kbd>A</kbd> <kbd>D</kbd> / <kbd>←</kbd> <kbd>→</kbd></span></div>
+    <div class="kbd-row"><span>漂移集气</span><span><kbd>Space</kbd> / <kbd>S</kbd></span></div>
+    <div class="kbd-row"><span>氮气加速</span><span><kbd>Shift</kbd> / <kbd>W</kbd></span></div>
+    <div class="kbd-row"><span>暂停 / 重开</span><span><kbd>P</kbd> / <kbd>R</kbd></span></div>
+    <div class="tip">
+      📱 <b>手机 / 微信触控：</b>在路面区域左右滑动或按住两侧转向，左下角按住<b>漂移</b>过弯集气，右下角点击/按住<b>氮气</b>喷射！开启氮气侧撞警车即可触发<b>击毁警车 TAKEDOWN</b>！
+    </div>
+  </aside>
+
+  <script src="../src/prng.js"></script>
+  <script src="../src/config.js"></script>
+  <script src="../src/track.js"></script>
+  <script src="../src/engine.js"></script>
+  <script src="../src/platform.js"></script>
+  <script src="../src/audio.js"></script>
+  <script src="../src/renderer.js"></script>
+  <script src="../src/game.js"></script>
+  <script>
+    (function () {
+      const N = window.NeonRush;
+      const platform = N.Platform.createPlatform({
+        runtime: 'web',
+        canvas: document.getElementById('game-canvas')
+      });
+      const audio = N.Audio.createAudio();
+      const game = N.Game.createGame({
+        platform: platform,
+        audio: audio,
+        config: N.Config,
+        prng: N.PRNG,
+        trackApi: N.Track,
+        engine: N.Engine,
+        renderer: N.Renderer
+      });
+      window.__NEON_RUSH_GAME__ = game;
+      game.start();
+    })();
+  </script>
+</body>
+</html>
