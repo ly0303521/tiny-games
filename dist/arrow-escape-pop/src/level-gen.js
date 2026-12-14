@@ -15,12 +15,12 @@
 
   // Vibrant tactile neo-geometric palette
   const BLOCK_COLORS = [
-    { main: '#38BDF8', dark: '#0284C7', light: '#7DD3FC', glow: 'rgba(56,189,248,0.45)' }, // Sky
-    { main: '#FB7185', dark: '#E11D48', light: '#FDA4AF', glow: 'rgba(251,113,133,0.45)' }, // Coral
-    { main: '#34D399', dark: '#059669', light: '#6EE7B7', glow: 'rgba(52,211,153,0.45)' }, // Mint
-    { main: '#FBBF24', dark: '#D97706', light: '#FDE68A', glow: 'rgba(251,191,36,0.45)' }, // Amber
-    { main: '#A78BFA', dark: '#7C3AED', light: '#C4B5FD', glow: 'rgba(167,139,250,0.45)' }, // Violet
-    { main: '#FB923C', dark: '#EA580C', light: '#FDBA74', glow: 'rgba(251,146,60,0.45)' }  // Peach
+    { main: '#2686f5', dark: '#1258ae', light: '#52ccff', glow: 'rgba(56,189,248,0.45)' }, // Sky
+    { main: '#ff4c74', dark: '#b22956', light: '#ff9193', glow: 'rgba(251,113,133,0.45)' }, // Coral
+    { main: '#0ebe9b', dark: '#067e79', light: '#4debbe', glow: 'rgba(52,211,153,0.45)' }, // Mint
+    { main: '#ff9f1c', dark: '#be6013', light: '#ffda48', glow: 'rgba(251,191,36,0.45)' }, // Amber
+    { main: '#8b60ec', dark: '#5636ab', light: '#c39bff', glow: 'rgba(167,139,250,0.45)' }, // Violet
+    { main: '#ff7041', dark: '#c14527', light: '#ffa75d', glow: 'rgba(251,146,60,0.45)' }  // Peach
   ];
 
   // Key-Lock pair badge colors (distinct from block base colors)
@@ -440,7 +440,7 @@
     if (isDaily) {
       return {
         title: '今日炼狱拼盘',
-        subtitle: '9×9 钢柱 + 钥匙锁 + 多层冰封 · 极窄突破口',
+        subtitle: '放飞钥匙解除同色锁，消除相邻箭块破冰',
         rows: 9,
         cols: 9,
         shape: 'octa',
@@ -460,7 +460,7 @@
     if (levelNum === 1) {
       return {
         title: '第 1 关 · 热身爽飞',
-        subtitle: '点击畅通箭头飞出，清空整盘即可过关',
+        subtitle: '点击前方畅通的箭块，清空棋盘即可过关',
         rows: 5,
         cols: 5,
         shape: 'square',
@@ -480,7 +480,7 @@
     if (levelNum === 2) {
       return {
         title: '第 2 关 · 爆破开路',
-        subtitle: '菱形阵列 · 💥爆破箭可震碎周围冰块',
+        subtitle: '带闪电的箭块飞出时，可以消除两层冰',
         rows: 6,
         cols: 6,
         shape: 'diamond',
@@ -500,7 +500,7 @@
     if (levelNum === 3) {
       return {
         title: '第 3 关 · 魔鬼心结',
-        subtitle: '开局仅 1~2 突破口！❄️冰块需消邻箭震碎',
+        subtitle: '移走相邻的箭块，让冰层数字降到零',
         rows: 7,
         cols: 7,
         shape: 'heart',
@@ -520,7 +520,7 @@
     if (levelNum === 4) {
       return {
         title: '第 4 关 · 钢柱迷阵',
-        subtitle: '新机关：🧱固定钢柱永不移动，路线彻底收窄！',
+        subtitle: '钢柱无法移动，留意箭头前方的路线',
         rows: 8,
         cols: 8,
         shape: 'fortress',
@@ -540,7 +540,7 @@
     if (levelNum === 5) {
       return {
         title: '第 5 关 · 钥匙锁链',
-        subtitle: '新机关：必须先放出 🔑钥匙箭，才能解锁 🔒上锁箭！',
+        subtitle: '先让钥匙飞出，打开同色的锁',
         rows: 8,
         cols: 8,
         shape: 'octa',
@@ -560,7 +560,7 @@
     if (levelNum === 6) {
       return {
         title: '第 6 关 · 双锁死结',
-        subtitle: '9×9 高密阵列 · 2组钥匙锁 + 4钢柱 + 极窄通道',
+        subtitle: '找到两把钥匙，分别解开同色锁',
         rows: 9,
         cols: 9,
         shape: 'square',
@@ -583,7 +583,7 @@
     const size = isMega ? 10 : 9;
     return {
       title: '第 ' + levelNum + ' 关 · ' + (isMega ? '宗师炼狱' : '极限迷局'),
-      subtitle: size + '×' + size + ' 极窄瓶颈 · 钢柱 + 多组钥匙锁 + 深层冰封',
+      subtitle: '先找出路，再解开同色锁、消除冰层',
       rows: size,
       cols: size,
       shape: shape,

@@ -1,1082 +1,722 @@
 (function (root) {
-  const LevelGen =
-    typeof module !== 'undefined' && module.exports
-      ? require('./level-gen.js')
-      : root.ArrowPop.LevelGen;
-
-  const THEME = {
-    bg: '#0B1120',
-    bgGradTop: '#131E38',
-    surface: '#162036',
-    surfaceHi: '#1E2C49',
-    border: 'rgba(148, 163, 184, 0.22)',
-    ink: '#F8FAFC',
-    inkSub: '#94A3B8',
-    accent: '#38BDF8',
-    coral: '#FB7185',
-    gold: '#FBBF24',
-    mint: '#34D399',
-    violet: '#A78BFA'
-  };
+  const commonJS = typeof module !== 'undefined' && module.exports;
+  const LevelGen = commonJS ? require('./level-gen.js') : root.ArrowPop.LevelGen;
+  const Art = commonJS ? require('./art.js') : root.ArrowPop.Art;
+  const { ink, box, oval, path, label, gradient, icon, star, twinkle } = Art;
+  const white = '#ffffff';
+  const muted = '#476995';
+  const THEME = { bg: '#54bafa' };
 
   function formatTime(sec) {
-    const total = Math.max(0, Math.floor(sec || 0));
-    const m = Math.floor(total / 60);
-    const s = total % 60;
-    return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+    const total = Math.floor(sec);
+    return String(Math.floor(total / 60)).padStart(2, '0') + ':' + String(total % 60).padStart(2, '0');
   }
 
-  function roundRectPath(ctx, x, y, w, h, r) {
-    const rad = Math.min(r, w * 0.5, h * 0.5);
-    ctx.beginPath();
-    ctx.moveTo(x + rad, y);
-    ctx.arcTo(x + w, y, x + w, y + h, rad);
-    ctx.arcTo(x + w, y + h, x, y + h, rad);
-    ctx.arcTo(x, y + h, x, y, rad);
-    ctx.arcTo(x, y, x + w, y, rad);
-    ctx.closePath();
+  function hit(areas, id, x, y, w, h) {
+    areas.push({ id, x, y, w, h });
   }
 
-  function fillRoundRect(ctx, x, y, w, h, r, fill, stroke, lineWidth) {
-    roundRectPath(ctx, x, y, w, h, r);
-    if (fill) {
-      ctx.fillStyle = fill;
-      ctx.fill();
-    }
-    if (stroke) {
-      ctx.strokeStyle = stroke;
-      ctx.lineWidth = lineWidth || 1.5;
-      ctx.stroke();
-    }
-  }
-
-  function registerHit(hitAreas, id, x, y, w, h, data) {
-    hitAreas.push({ id: id, x: x, y: y, w: w, h: h, data: data });
-  }
-
-  function drawButton(ctx, hitAreas, opts) {
-    const x = opts.x;
-    const y = opts.y;
-    const w = opts.w;
-    const h = opts.h;
-    const r = opts.radius !== undefined ? opts.radius : 14;
-
-    if (opts.glow) {
-      ctx.save();
-      ctx.shadowColor = opts.glow;
-      ctx.shadowBlur = 18;
-      ctx.shadowOffsetY = 4;
-      fillRoundRect(ctx, x, y, w, h, r, opts.fill, opts.stroke, opts.lineWidth);
-      ctx.restore();
-    } else {
-      fillRoundRect(ctx, x, y, w, h, r, opts.fill, opts.stroke, opts.lineWidth);
-    }
-
-    ctx.fillStyle = opts.color || THEME.ink;
-    ctx.font = (opts.bold ? '800 ' : '600 ') + (opts.fontSize || 14) + 'px "PingFang SC", "Microsoft YaHei", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(opts.label, x + w * 0.5, y + h * 0.5 + (opts.sublabel ? -7 : 0.5));
-
-    if (opts.sublabel) {
-      ctx.fillStyle = opts.subcolor || THEME.inkSub;
-      ctx.font = '600 10px "PingFang SC", sans-serif';
-      ctx.fillText(opts.sublabel, x + w * 0.5, y + h * 0.5 + 11);
-    }
-
-    if (opts.id) {
-      registerHit(hitAreas, opts.id, x, y, w, h, opts.data);
-    }
-  }
-
-  function drawDirectionArrow(ctx, cx, cy, dir, spanLen, thickness, color) {
-    ctx.save();
-    ctx.translate(cx, cy);
-    let rot = 0;
-    if (dir === 'R') rot = 0;
-    else if (dir === 'D') rot = Math.PI * 0.5;
-    else if (dir === 'L') rot = Math.PI;
-    else if (dir === 'U') rot = -Math.PI * 0.5;
-    ctx.rotate(rot);
-
-    const half = spanLen * 0.5;
-    const head = Math.min(11, Math.max(6, thickness * 1.45));
-
-    ctx.strokeStyle = color || '#FFFFFF';
-    ctx.lineWidth = Math.max(2.6, thickness);
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-
-    // Shaft
-    ctx.beginPath();
-    ctx.moveTo(-half, 0);
-    ctx.lineTo(half, 0);
-    ctx.stroke();
-
-    // Chevron head
-    ctx.beginPath();
-    ctx.moveTo(half - head, -head * 0.78);
-    ctx.lineTo(half, 0);
-    ctx.lineTo(half - head, head * 0.78);
-    ctx.stroke();
-
-    ctx.restore();
-  }
-
-  function drawSteelPillar(ctx, world, r, c) {
-    const cs = world.cellSize;
-    const pad = Math.max(2, cs * 0.06);
-    const x = world.originX + c * cs + pad;
-    const y = world.originY + r * cs + pad;
-    const w = cs - pad * 2;
-    const h = cs - pad * 2;
-    const rad = Math.min(8, w * 0.22);
-
-    // Metallic dark base + beveled top
-    fillRoundRect(ctx, x, y + 2.5, w, h, rad, '#0F172A');
-    fillRoundRect(ctx, x, y, w, h, rad, '#334155', '#64748B', 1.6);
-
-    // Subtle diagonal hazard steel cross
-    ctx.save();
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.moveTo(x + 5, y + 5);
-    ctx.lineTo(x + w - 5, y + h - 5);
-    ctx.moveTo(x + w - 5, y + 5);
-    ctx.lineTo(x + 5, y + h - 5);
-    ctx.stroke();
-
-    // 4 corner steel rivets
-    ctx.fillStyle = '#94A3B8';
-    const rOff = Math.max(4, w * 0.17);
-    const pts = [
-      [x + rOff, y + rOff],
-      [x + w - rOff, y + rOff],
-      [x + rOff, y + h - rOff],
-      [x + w - rOff, y + h - rOff]
-    ];
-    for (let i = 0; i < pts.length; i++) {
-      ctx.beginPath();
-      ctx.arc(pts[i][0], pts[i][1], Math.max(1.3, w * 0.055), 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.restore();
-  }
-
-  function drawArrowBlock(ctx, b, cellSize, time, isHinted, hammerMode, highlightKeyGroup) {
-    const pad = Math.max(2.0, cellSize * 0.06);
-    const drawW = b.pw - pad * 2;
-    const drawH = b.ph - pad * 2;
-    const cx = b.x + b.ox + b.pw * 0.5;
-    const cy = b.y + b.oy + b.ph * 0.5;
-
-    const pal = LevelGen.BLOCK_COLORS[b.colorIdx % LevelGen.BLOCK_COLORS.length];
-    const isBomb = b.kind === 'bomb';
-    const isFrozen = b.ice > 0;
-    const isLocked = Boolean(b.locked);
-    const isKey = b.keyRole === 'key' && b.keyGroup > 0;
-    const kp = b.keyGroup > 0 ? LevelGen.KEY_PALETTE[(b.keyGroup - 1) % LevelGen.KEY_PALETTE.length] : null;
-    const isKeyHighlighted = isKey && highlightKeyGroup === b.keyGroup;
-
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.scale(b.scaleX, b.scaleY);
-
-    const rx = -drawW * 0.5;
-    const ry = -drawH * 0.5;
-    const rad = Math.min(13, Math.min(drawW, drawH) * 0.34);
-
-    // Hint glow ring
-    if (isHinted || isKeyHighlighted) {
-      const pulse = 0.5 + 0.5 * Math.sin(time * 10);
-      const glowCol = isKeyHighlighted && kp ? kp.color : '#38BDF8';
-      ctx.save();
-      ctx.shadowColor = glowCol;
-      ctx.shadowBlur = 18 + pulse * 12;
-      fillRoundRect(ctx, rx - 3, ry - 3, drawW + 6, drawH + 6, rad + 3, null, glowCol, 2.8);
-      ctx.restore();
-    }
-
-    // Hammer targeting pulse
-    if (hammerMode && b.state === 'idle') {
-      const pulse = 0.4 + 0.4 * Math.sin(time * 8 + b.id);
-      fillRoundRect(ctx, rx - 2, ry - 2, drawW + 4, drawH + 4, rad + 2, null, 'rgba(251,191,36,' + (0.45 + pulse * 0.45) + ')', 2);
-    }
-
-    // 3D bottom lip extrusion
-    fillRoundRect(
-      ctx,
-      rx,
-      ry + 3.5,
-      drawW,
-      drawH,
-      rad,
-      b.flashRed > 0 ? '#991B1B' : isBomb ? '#9A3412' : pal.dark
-    );
-
-    // Main capsule body
-    const mainFill =
-      b.flashRed > 0
-        ? '#EF4444'
-        : isBomb
-        ? '#F97316'
-        : pal.main;
-    fillRoundRect(ctx, rx, ry, drawW, drawH, rad, mainFill);
-
-    // Top subtle gloss highlight
-    ctx.save();
-    roundRectPath(ctx, rx + 2, ry + 2, drawW - 4, Math.min(10, drawH * 0.32), rad * 0.7);
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
-    ctx.fill();
-    ctx.restore();
-
-    // Bomb stripe accents
-    if (isBomb) {
-      ctx.save();
-      roundRectPath(ctx, rx, ry, drawW, drawH, rad);
-      ctx.clip();
-      ctx.fillStyle = 'rgba(254, 240, 138, 0.28)';
-      for (let s = -drawH; s < drawW + drawH; s += 16) {
-        ctx.beginPath();
-        ctx.moveTo(rx + s, ry);
-        ctx.lineTo(rx + s + 7, ry);
-        ctx.lineTo(rx + s - drawH + 7, ry + drawH);
-        ctx.lineTo(rx + s - drawH, ry + drawH);
-        ctx.closePath();
-        ctx.fill();
-      }
-      ctx.restore();
-      fillRoundRect(ctx, rx, ry, drawW, drawH, rad, null, '#FDE047', 2);
-    }
-
-    // Directional arrow icon
-    const span =
-      b.dir === 'L' || b.dir === 'R'
-        ? Math.min(drawW * 0.56, cellSize * 1.4)
-        : Math.min(drawH * 0.56, cellSize * 1.4);
-    const thick = Math.max(2.6, cellSize * 0.085);
-    drawDirectionArrow(ctx, 0, 0, b.dir, Math.max(12, span), thick, isFrozen ? 'rgba(255,255,255,0.6)' : '#FFFFFF');
-
-    // Bomb badge corner dot
-    if (isBomb) {
-      ctx.fillStyle = '#FEF08A';
-      ctx.font = '800 ' + Math.round(Math.min(13, cellSize * 0.3)) + 'px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('💥', rx + 11, ry + 11);
-    }
-
-    // Ice crystal overlay
-    if (isFrozen) {
-      fillRoundRect(ctx, rx, ry, drawW, drawH, rad, 'rgba(186, 230, 253, 0.44)', '#E0F2FE', 2.2);
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.58)';
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.moveTo(rx + 6, ry + drawH - 6);
-      ctx.lineTo(rx + drawW * 0.42, ry + 6);
-      ctx.moveTo(rx + drawW * 0.55, ry + drawH - 5);
-      ctx.lineTo(rx + drawW - 6, ry + drawH * 0.35);
-      ctx.stroke();
-
-      const badgeR = Math.max(8, Math.min(11, cellSize * 0.24));
-      ctx.beginPath();
-      ctx.arc(rx + drawW - badgeR - 2, ry + badgeR + 2, badgeR, 0, Math.PI * 2);
-      ctx.fillStyle = '#0369A1';
-      ctx.fill();
-      ctx.strokeStyle = '#BAE6FD';
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-
-      ctx.fillStyle = '#FFFFFF';
-      ctx.font = '800 ' + Math.round(badgeR * 1.1) + 'px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(String(b.ice), rx + drawW - badgeR - 2, ry + badgeR + 2.5);
-    }
-
-    // Key or Lock chain badge
-    if (kp && (isKey || isLocked)) {
-      if (isLocked) {
-        // Dark iron chains across locked block
-        fillRoundRect(ctx, rx, ry, drawW, drawH, rad, 'rgba(15, 23, 42, 0.42)', kp.color, 2.2);
-      } else {
-        fillRoundRect(ctx, rx, ry, drawW, drawH, rad, null, kp.color, 2.2);
-      }
-      const br = Math.max(8.5, Math.min(11.5, cellSize * 0.25));
-      const bx = rx + br + 2;
-      const by = ry + br + 2;
-      ctx.beginPath();
-      ctx.arc(bx, by, br, 0, Math.PI * 2);
-      ctx.fillStyle = kp.dark;
-      ctx.fill();
-      ctx.strokeStyle = kp.color;
-      ctx.lineWidth = 1.8;
-      ctx.stroke();
-
-      ctx.fillStyle = '#FFFFFF';
-      ctx.font = '700 ' + Math.round(br * 1.05) + 'px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(isLocked ? '🔒' : '🔑', bx, by + 0.5);
-    }
-
-    // White impact/thaw flash
-    if (b.flashWhite > 0) {
-      fillRoundRect(ctx, rx, ry, drawW, drawH, rad, 'rgba(255,255,255,' + Math.min(0.65, b.flashWhite * 2.5) + ')');
-    }
-
-    ctx.restore();
-  }
-
-  function drawHintLaser(ctx, world, block, time) {
-    const vec = LevelGen.DIR_VEC[block.dir];
-    const cx = block.homeX + block.pw * 0.5;
-    const cy = block.homeY + block.ph * 0.5;
-    const endX = vec.dc > 0 ? world.originX + world.gridW + 14 : vec.dc < 0 ? world.originX - 14 : cx;
-    const endY = vec.dr > 0 ? world.originY + world.gridH + 14 : vec.dr < 0 ? world.originY - 14 : cy;
-
-    ctx.save();
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
-    ctx.lineWidth = 4;
-    ctx.setLineDash([8, 7]);
-    ctx.lineDashOffset = -time * 55;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(cx, cy);
-    ctx.lineTo(endX, endY);
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  function renderBackground(ctx, time) {
-    const grad = ctx.createLinearGradient(0, 0, 0, 844);
-    grad.addColorStop(0, '#131E38');
-    grad.addColorStop(1, '#080D1A');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, 390, 844);
-
-    // Subtle ambient geometric glow orbs
-    const g1 = ctx.createRadialGradient(80, 140, 10, 80, 140, 190);
-    g1.addColorStop(0, 'rgba(56, 189, 248, 0.11)');
-    g1.addColorStop(1, 'rgba(56, 189, 248, 0)');
-    ctx.fillStyle = g1;
-    ctx.fillRect(0, 0, 390, 400);
-
-    const g2 = ctx.createRadialGradient(320, 680, 10, 320, 680, 210);
-    g2.addColorStop(0, 'rgba(167, 139, 250, 0.11)');
-    g2.addColorStop(1, 'rgba(167, 139, 250, 0)');
-    ctx.fillStyle = g2;
-    ctx.fillRect(0, 420, 390, 424);
-  }
-
-  function renderHome(ctx, state, hitAreas, safeTop) {
-    renderBackground(ctx, state.time);
-
-    // Floating decorative ambient arrows
-    for (let i = 0; i < state.bgArrows.length; i++) {
-      const a = state.bgArrows[i];
-      ctx.save();
-      ctx.globalAlpha = 0.14;
-      fillRoundRect(ctx, a.x, a.y, a.w, a.h, 10, a.color);
-      drawDirectionArrow(ctx, a.x + a.w * 0.5, a.y + a.h * 0.5, a.dir, Math.min(a.w, a.h) * 0.9, 2.5, '#FFFFFF');
-      ctx.restore();
-    }
-
-    let y = safeTop + 16;
-
-    // Sound toggle right-aligned
-    drawButton(ctx, hitAreas, {
-      id: 'toggle_sound',
-      x: 332,
-      y: y,
-      w: 40,
-      h: 34,
-      radius: 12,
-      fill: THEME.surface,
-      stroke: THEME.border,
-      fontSize: 15,
-      label: state.soundEnabled ? '🔊' : '🔇'
-    });
-
-    // Hero emblem (mini 3x3 interlocking arrows graphic)
-    y += 58;
-    const ex = 143;
-    const ey = y;
-    fillRoundRect(ctx, ex, ey, 104, 104, 24, THEME.surface, 'rgba(56,189,248,0.45)', 2);
-    fillRoundRect(ctx, ex + 14, ey + 14, 52, 24, 9, '#38BDF8');
-    drawDirectionArrow(ctx, ex + 40, ey + 26, 'R', 26, 2.6, '#FFFFFF');
-    fillRoundRect(ctx, ex + 70, ey + 14, 20, 52, 9, '#FB7185');
-    drawDirectionArrow(ctx, ex + 80, ey + 40, 'D', 24, 2.6, '#FFFFFF');
-    fillRoundRect(ctx, ex + 14, ey + 44, 50, 22, 9, '#34D399');
-    drawDirectionArrow(ctx, ex + 39, ey + 55, 'L', 24, 2.6, '#FFFFFF');
-    fillRoundRect(ctx, ex + 14, ey + 70, 76, 20, 9, '#FBBF24');
-    drawDirectionArrow(ctx, ex + 52, ey + 80, 'R', 36, 2.6, '#FFFFFF');
-
-    y += 126;
-    ctx.fillStyle = '#FFFFFF';
-    ctx.font = '900 36px "PingFang SC", "Microsoft YaHei", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'top';
-    ctx.fillText('箭箭脱困', 195, y);
-
-    y += 48;
-    fillRoundRect(ctx, 114, y, 162, 26, 13, 'rgba(56, 189, 248, 0.16)', 'rgba(56, 189, 248, 0.4)', 1);
-    ctx.fillStyle = '#7DD3FC';
-    ctx.font = '700 12px "PingFang SC", sans-serif';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('极简物理消除 · 100% 有解', 195, y + 13.5);
-
-    y += 42;
-    ctx.fillStyle = THEME.inkSub;
-    ctx.font = '500 13px "PingFang SC", sans-serif';
-    ctx.fillText('点箭头沿方向飞出 · 小心互相挡路 · 第 3 关超上头', 195, y);
-
-    // Primary CTA: Campaign
-    y += 38;
-    const campaignGrad = ctx.createLinearGradient(34, y, 356, y + 62);
-    campaignGrad.addColorStop(0, '#0EA5E9');
-    campaignGrad.addColorStop(1, '#6366F1');
-    drawButton(ctx, hitAreas, {
-      id: 'start_campaign',
-      x: 34,
-      y: y,
-      w: 322,
-      h: 62,
-      radius: 18,
-      fill: campaignGrad,
-      glow: 'rgba(14, 165, 233, 0.42)',
-      color: '#FFFFFF',
-      bold: true,
-      fontSize: 18,
-      label: '▶ 开始闯关 · 第 ' + (state.stats.currentLevel || 1) + ' 关',
-      sublabel: '第3关魔鬼心结 · 第4关钢柱 · 第5关钥匙锁 · 第8关宗师',
-      subcolor: '#E0F2FE'
-    });
-
-    // Quick difficulty jump bar (test any difficulty tier immediately!)
-    y += 74;
-    const jumps = [
-      { id: 'jump_lv1', label: 'Lv.1 热身', sub: '5×5', color: '#34D399' },
-      { id: 'jump_lv3', label: 'Lv.3 魔鬼', sub: '7×7 冰封', color: '#FBBF24' },
-      { id: 'jump_lv5', label: 'Lv.5 锁链', sub: '8×8 钢柱🔑', color: '#F472B6' },
-      { id: 'jump_lv8', label: 'Lv.8 宗师', sub: '10×10 炼狱', color: '#FB7185' }
-    ];
-    const jw = 76;
-    const jg = 6;
-    for (let i = 0; i < jumps.length; i++) {
-      drawButton(ctx, hitAreas, {
-        id: jumps[i].id,
-        x: 34 + i * (jw + jg),
-        y: y,
-        w: jw,
-        h: 46,
-        radius: 12,
-        fill: THEME.surface,
-        stroke: THEME.border,
-        color: jumps[i].color,
-        bold: true,
-        fontSize: 12,
-        label: jumps[i].label,
-        sublabel: jumps[i].sub,
-        subcolor: '#94A3B8'
-      });
-    }
-
-    // Secondary CTA: Daily Devil Challenge
-    y += 58;
-    const dailyDone = Boolean(state.stats.dailyDone && state.stats.dailyDone[state.todayKey]);
-    const dailyGrad = ctx.createLinearGradient(34, y, 356, y + 58);
-    dailyGrad.addColorStop(0, dailyDone ? '#059669' : '#F43F5E');
-    dailyGrad.addColorStop(1, dailyDone ? '#10B981' : '#F97316');
-    drawButton(ctx, hitAreas, {
-      id: 'start_daily',
-      x: 34,
-      y: y,
-      w: 322,
-      h: 58,
-      radius: 18,
-      fill: dailyGrad,
-      glow: dailyDone ? 'rgba(16, 185, 129, 0.35)' : 'rgba(244, 63, 94, 0.38)',
-      color: '#FFFFFF',
-      bold: true,
-      fontSize: 15,
-      label: dailyDone ? '✓ 今日炼狱拼盘已破 · 再刷纪录' : '🔥 今日炼狱拼盘 · ' + state.todayKey,
-      sublabel: '9×9 极窄瓶颈 · 钢柱 + 钥匙锁 + 多层冰封',
-      subcolor: '#FFEDD5'
-    });
-
-    // Stats card
-    y += 74;
-    fillRoundRect(ctx, 34, y, 322, 74, 18, THEME.surface, THEME.border, 1.2);
-    const items = [
-      { label: '已通关数', val: String(state.stats.levelsCleared || 0) },
-      { label: '累计消箭', val: String(state.stats.totalArrows || 0) },
-      { label: '最高连击', val: '×' + String(state.stats.bestCombo || 0) }
-    ];
-    for (let i = 0; i < items.length; i++) {
-      const cx = 34 + (322 / 3) * (i + 0.5);
-      ctx.fillStyle = '#FFFFFF';
-      ctx.font = '800 20px "PingFang SC", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(items[i].val, cx, y + 27);
-
-      ctx.fillStyle = THEME.inkSub;
-      ctx.font = '500 11px "PingFang SC", sans-serif';
-      ctx.fillText(items[i].label, cx, y + 52);
-    }
-  }
-
-  function renderPlay(ctx, state, hitAreas, safeTop) {
-    renderBackground(ctx, state.time);
-    const p = state.play;
-    const world = p.world;
-
-    // Header
-    let y = safeTop + 10;
-    drawButton(ctx, hitAreas, {
-      id: 'go_home',
-      x: 18,
-      y: y,
-      w: 62,
-      h: 34,
-      radius: 11,
-      fill: THEME.surface,
-      stroke: THEME.border,
-      color: '#FFFFFF',
-      bold: true,
-      fontSize: 13,
-      label: '← 返回'
-    });
-
-    ctx.fillStyle = '#FFFFFF';
-    ctx.font = '800 17px "PingFang SC", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(p.levelData.title, 195, y + 11);
-
-    ctx.fillStyle = THEME.inkSub;
-    ctx.font = '600 11px "PingFang SC", sans-serif';
-    ctx.fillText('剩余 ' + p.remaining + ' / ' + p.totalBlocks + ' 根箭', 195, y + 28);
-
-    drawButton(ctx, hitAreas, {
-      id: 'toggle_sound',
-      x: 336,
-      y: y,
-      w: 36,
-      h: 34,
-      radius: 11,
-      fill: THEME.surface,
-      stroke: THEME.border,
-      fontSize: 14,
-      label: state.soundEnabled ? '🔊' : '🔇'
-    });
-
-    // HUD Bar: Hearts | Combo | Timer
-    y += 48;
-    fillRoundRect(ctx, 18, y, 354, 44, 14, THEME.surface, THEME.border, 1.2);
-
-    // Hearts
-    let heartStr = '';
-    for (let i = 0; i < p.maxHearts; i++) {
-      heartStr += i < p.hearts ? '❤️' : '🖤';
-    }
-    ctx.font = '700 15px sans-serif';
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(heartStr, 30, y + 22.5);
-
-    // Combo / Fever pill
-    if (p.combo >= 2 && p.comboTimer > 0) {
-      const fever = p.combo >= 4;
-      fillRoundRect(
-        ctx,
-        142,
-        y + 8,
-        112,
-        28,
-        14,
-        fever ? 'rgba(251, 191, 36, 0.25)' : 'rgba(56, 189, 248, 0.2)',
-        fever ? '#FBBF24' : '#38BDF8',
-        1.5
-      );
-      ctx.fillStyle = fever ? '#FDE047' : '#7DD3FC';
-      ctx.font = '800 13px "PingFang SC", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText((fever ? '🔥 FEVER ×' : '⚡ COMBO ×') + p.combo, 198, y + 22.5);
-    } else {
-      ctx.fillStyle = THEME.inkSub;
-      ctx.font = '600 12px "PingFang SC", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(p.hammerMode ? '🔨 粉碎已激活' : '点击畅通箭头', 198, y + 22.5);
-    }
-
-    ctx.fillStyle = '#E2E8F0';
-    ctx.font = '700 13px monospace';
-    ctx.textAlign = 'right';
-    ctx.fillText('⏱ ' + formatTime(p.elapsed), 358, y + 22.5);
-
-    // Board area
-    y += 58;
-    const rect = p.boardRect;
-    let sx = 0;
-    let sy = 0;
-    if (world.shake > 0) {
-      sx = (Math.random() - 0.5) * 11 * (world.shake / 0.25);
-      sy = (Math.random() - 0.5) * 11 * (world.shake / 0.25);
-    }
-
-    ctx.save();
-    ctx.translate(sx, sy);
-
-    // Fever / Hammer outer glow rim
-    const isFever = p.combo >= 4 && p.comboTimer > 0;
-    const boardStroke = p.hammerMode
-      ? '#FBBF24'
-      : isFever
-      ? '#38BDF8'
-      : 'rgba(148, 163, 184, 0.26)';
-    ctx.save();
-    if (isFever || p.hammerMode) {
-      ctx.shadowColor = boardStroke;
-      ctx.shadowBlur = 22;
-    }
-    fillRoundRect(ctx, rect.x - 8, rect.y - 8, rect.size + 16, rect.size + 16, 22, '#131D33', boardStroke, isFever || p.hammerMode ? 2.5 : 1.5);
-    ctx.restore();
-
-    // Subtle grid dots inside board
-    ctx.fillStyle = 'rgba(148, 163, 184, 0.16)';
-    for (let r = 0; r < world.rows; r++) {
-      for (let c = 0; c < world.cols; c++) {
-        const dx = world.originX + (c + 0.5) * world.cellSize;
-        const dy = world.originY + (r + 0.5) * world.cellSize;
-        ctx.beginPath();
-        ctx.arc(dx, dy, 1.8, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-
-    // Draw permanent steel pillars
-    for (let i = 0; i < world.pillars.length; i++) {
-      drawSteelPillar(ctx, world, world.pillars[i][0], world.pillars[i][1]);
-    }
-
-    // Hint laser behind blocks
-    if (p.hintBlockId) {
-      const hb = world.blocks.find(function (b) { return b.id === p.hintBlockId && b.state === 'idle'; });
-      if (hb) drawHintLaser(ctx, world, hb, state.time);
-    }
-
-    // Speed trails
-    for (let i = 0; i < world.trails.length; i++) {
-      const tr = world.trails[i];
-      ctx.save();
-      ctx.globalAlpha = Math.max(0, (tr.life / tr.maxLife) * 0.65);
-      ctx.fillStyle = tr.color;
-      ctx.beginPath();
-      ctx.arc(tr.x, tr.y, tr.r * (tr.life / tr.maxLife), 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    }
-
-    // Render idle/bonk blocks first, then flying blocks on top
-    for (let i = 0; i < world.blocks.length; i++) {
-      const b = world.blocks[i];
-      if (b.state === 'idle' || b.state === 'bonk') {
-        drawArrowBlock(ctx, b, world.cellSize, state.time, b.id === p.hintBlockId, p.hammerMode, world.highlightKeyGroup);
-      }
-    }
-    for (let i = 0; i < world.blocks.length; i++) {
-      const b = world.blocks[i];
-      if (b.state === 'flying') {
-        drawArrowBlock(ctx, b, world.cellSize, state.time, false, false, 0);
-      }
-    }
-
-    // Key-to-Lock unlock beams
-    for (let i = 0; i < world.beams.length; i++) {
-      const bm = world.beams[i];
-      const alpha = Math.max(0, bm.life / bm.maxLife);
-      ctx.save();
-      ctx.globalAlpha = alpha;
-      ctx.strokeStyle = bm.color;
-      ctx.lineWidth = 5 * alpha + 1.5;
-      ctx.shadowColor = bm.color;
-      ctx.shadowBlur = 14;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(bm.x1, bm.y1);
-      ctx.lineTo(bm.x2, bm.y2);
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    // Shockwave rings
-    for (let i = 0; i < world.rings.length; i++) {
-      const ring = world.rings[i];
-      ctx.save();
-      ctx.globalAlpha = Math.max(0, ring.life / ring.maxLife);
-      ctx.strokeStyle = ring.color;
-      ctx.lineWidth = 3.5;
-      ctx.beginPath();
-      ctx.arc(ring.x, ring.y, ring.r, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    // Tumbling gravity shards
-    for (let i = 0; i < world.shards.length; i++) {
-      const s = world.shards[i];
-      ctx.save();
-      ctx.globalAlpha = Math.min(1, s.life * 2);
-      ctx.translate(s.x, s.y);
-      ctx.rotate(s.rot);
-      ctx.fillStyle = s.color;
-      ctx.fillRect(-s.size * 0.5, -s.size * 0.5, s.size, s.size * 0.72);
-      ctx.restore();
-    }
-
-    // Floating combat callouts
-    for (let i = 0; i < world.floatTexts.length; i++) {
-      const ft = world.floatTexts[i];
-      ctx.save();
-      ctx.globalAlpha = Math.min(1, ft.life * 2);
-      ctx.font = '800 16px "PingFang SC", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillStyle = '#0B1120';
-      ctx.fillText(ft.text, ft.x + 1, ft.y + 1.5);
-      ctx.fillStyle = ft.color;
-      ctx.fillText(ft.text, ft.x, ft.y);
-      ctx.restore();
-    }
-
-    ctx.restore(); // end shake
-
-    // Subtitle / Hammer Banner right below board
-    const belowY = rect.y + rect.size + 22;
-    if (p.hammerMode) {
-      fillRoundRect(ctx, 18, belowY, 354, 34, 11, 'rgba(251, 191, 36, 0.2)', '#FBBF24', 1.5);
-      ctx.fillStyle = '#FDE047';
-      ctx.font = '800 13px "PingFang SC", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('🔨 粉碎模式：点击任意挡路箭头直接物理炸碎！', 195, belowY + 17.5);
-    } else {
-      ctx.fillStyle = THEME.inkSub;
-      ctx.font = '500 12px "PingFang SC", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(p.levelData.subtitle, 195, belowY + 17);
-    }
-
-    // Bottom Power-up Tool Dock
-    const dockY = belowY + 46;
-    const btnW = 82;
-    const gap = 8.6;
-
-    drawButton(ctx, hitAreas, {
-      id: 'tool_hint',
-      x: 18,
-      y: dockY,
-      w: btnW,
-      h: 62,
-      radius: 15,
-      fill: THEME.surfaceHi,
-      stroke: 'rgba(56, 189, 248, 0.5)',
-      color: '#7DD3FC',
-      bold: true,
-      fontSize: 13,
-      label: '💡 提示',
-      sublabel: p.freeHints > 0 ? '免费 ×' + p.freeHints : '🎬 广告解锁',
-      subcolor: '#94A3B8'
-    });
-
-    drawButton(ctx, hitAreas, {
-      id: 'tool_hammer',
-      x: 18 + (btnW + gap),
-      y: dockY,
-      w: btnW,
-      h: 62,
-      radius: 15,
-      fill: p.hammerMode ? 'rgba(251, 191, 36, 0.25)' : THEME.surfaceHi,
-      stroke: p.hammerMode ? '#FBBF24' : 'rgba(251, 191, 36, 0.45)',
-      color: '#FDE047',
-      bold: true,
-      fontSize: 13,
-      label: p.hammerMode ? '🔨 取消' : '🔨 粉碎',
-      sublabel: p.freeHammers > 0 ? '免费 ×' + p.freeHammers : '🎬 广告解锁',
-      subcolor: '#FCD34D'
-    });
-
-    drawButton(ctx, hitAreas, {
-      id: 'tool_shuffle',
-      x: 18 + (btnW + gap) * 2,
-      y: dockY,
-      w: btnW,
-      h: 62,
-      radius: 15,
-      fill: THEME.surfaceHi,
-      stroke: 'rgba(167, 139, 250, 0.5)',
-      color: '#C4B5FD',
-      bold: true,
-      fontSize: 13,
-      label: '🔀 洗向',
-      sublabel: p.freeShuffles > 0 ? '免费 ×' + p.freeShuffles : '🎬 广告解锁',
-      subcolor: '#94A3B8'
-    });
-
-    drawButton(ctx, hitAreas, {
-      id: 'restart_level',
-      x: 18 + (btnW + gap) * 3,
-      y: dockY,
-      w: btnW,
-      h: 62,
-      radius: 15,
-      fill: THEME.surface,
-      stroke: THEME.border,
-      color: '#E2E8F0',
-      bold: true,
-      fontSize: 13,
-      label: '↺ 重玩',
-      sublabel: '重新开局',
-      subcolor: '#64748B'
-    });
-  }
-
-  function renderFailModal(ctx, state, hitAreas) {
-    const p = state.play;
-    ctx.fillStyle = 'rgba(2, 6, 23, 0.72)';
-    ctx.fillRect(0, 0, 390, 844);
-
-    const mx = 28;
-    const my = 228;
-    const mw = 334;
-    const mh = 356;
-    fillRoundRect(ctx, mx, my, mw, mh, 24, THEME.surface, 'rgba(251, 113, 133, 0.5)', 2);
-    registerHit(hitAreas, 'modal_noop', mx, my, mw, mh);
-
-    ctx.fillStyle = '#FB7185';
-    ctx.font = '800 14px "PingFang SC", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'top';
-    ctx.fillText('💔 红心耗尽', 195, my + 28);
-
-    ctx.fillStyle = '#FFFFFF';
-    ctx.font = '900 26px "PingFang SC", sans-serif';
-    ctx.fillText('就差最后 ' + p.remaining + ' 根箭！', 195, my + 58);
-
-    ctx.fillStyle = THEME.inkSub;
-    ctx.font = '500 13px "PingFang SC", sans-serif';
-    ctx.fillText('马上就清屏了，复活直接保留当前进度！', 195, my + 102);
-
-    // Visual progress bar showing how close they were!
-    const progress = Math.max(0.08, (p.totalBlocks - p.remaining) / Math.max(1, p.totalBlocks));
-    fillRoundRect(ctx, mx + 28, my + 140, mw - 56, 18, 9, '#0F172A', THEME.border, 1);
-    fillRoundRect(ctx, mx + 28, my + 140, (mw - 56) * progress, 18, 9, '#38BDF8');
-    ctx.fillStyle = '#E2E8F0';
-    ctx.font = '700 11px sans-serif';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('已完成 ' + Math.round(progress * 100) + '%', 195, my + 149.5);
-
-    // Revive CTA (Rewarded Ad)
-    const revGrad = ctx.createLinearGradient(mx + 24, my + 186, mx + mw - 24, my + 240);
-    revGrad.addColorStop(0, '#F43F5E');
-    revGrad.addColorStop(1, '#F97316');
-    drawButton(ctx, hitAreas, {
-      id: 'revive_hearts',
-      x: mx + 24,
-      y: my + 186,
-      w: mw - 48,
-      h: 54,
-      radius: 15,
-      fill: revGrad,
-      glow: 'rgba(244, 63, 94, 0.45)',
-      color: '#FFFFFF',
-      bold: true,
-      fontSize: 16,
-      label: '🎬 满血复活（+3 ❤️ 继续冲）'
-    });
-
-    drawButton(ctx, hitAreas, {
-      id: 'restart_level',
-      x: mx + 24,
-      y: my + 254,
-      w: mw - 48,
-      h: 46,
-      radius: 13,
-      fill: THEME.surfaceHi,
-      stroke: THEME.border,
-      color: '#E2E8F0',
-      bold: true,
-      fontSize: 14,
-      label: '↺ 重新挑战本关'
-    });
-
-    drawButton(ctx, hitAreas, {
-      id: 'go_home',
-      x: mx + 100,
-      y: my + 310,
-      w: mw - 200,
-      h: 32,
-      radius: 10,
-      fill: 'transparent',
-      color: THEME.inkSub,
-      fontSize: 13,
-      label: '返回主页'
-    });
-  }
-
-  function renderWinModal(ctx, state, hitAreas) {
-    const p = state.play;
-    ctx.fillStyle = 'rgba(2, 6, 23, 0.72)';
-    ctx.fillRect(0, 0, 390, 844);
-
-    // Keep celebration shards visible
-    for (let i = 0; i < p.world.shards.length; i++) {
-      const s = p.world.shards[i];
-      ctx.save();
-      ctx.globalAlpha = Math.min(1, s.life * 2);
-      ctx.translate(s.x, s.y);
-      ctx.rotate(s.rot);
-      ctx.fillStyle = s.color;
-      ctx.fillRect(-s.size * 0.5, -s.size * 0.5, s.size, s.size * 0.7);
-      ctx.restore();
-    }
-
-    const mx = 26;
-    const my = 182;
-    const mw = 338;
-    const mh = 446;
-    fillRoundRect(ctx, mx, my, mw, mh, 24, THEME.surface, 'rgba(52, 211, 153, 0.55)', 2);
-    registerHit(hitAreas, 'modal_noop', mx, my, mw, mh);
-
-    fillRoundRect(ctx, mx + 86, my + 24, mw - 172, 28, 14, 'rgba(52, 211, 153, 0.18)');
-    ctx.fillStyle = '#34D399';
-    ctx.font = '800 12px "PingFang SC", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(p.levelData.isDaily ? '🔥 今日魔鬼拼盘通关' : '✨ 丝滑清屏！', 195, my + 38.5);
-
-    ctx.fillStyle = '#FFFFFF';
-    ctx.font = '900 26px "PingFang SC", sans-serif';
-    ctx.textBaseline = 'top';
-    ctx.fillText(p.levelData.title, 195, my + 64);
-
-    // Stats box
-    fillRoundRect(ctx, mx + 22, my + 110, mw - 44, 108, 16, '#0F172A', THEME.border, 1.2);
-    const cols = [
-      { label: '通关用时', val: formatTime(p.elapsed), color: '#38BDF8' },
-      { label: '最高连击', val: '×' + p.maxCombo, color: '#FBBF24' },
-      { label: '剩余红心', val: '❤️ ×' + p.hearts, color: '#FB7185' }
-    ];
-    for (let i = 0; i < cols.length; i++) {
-      const cx = mx + 22 + ((mw - 44) / 3) * (i + 0.5);
-      ctx.fillStyle = cols[i].color;
-      ctx.font = '800 20px "PingFang SC", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(cols[i].val, cx, my + 148);
-      ctx.fillStyle = THEME.inkSub;
-      ctx.font = '600 11px "PingFang SC", sans-serif';
-      ctx.fillText(cols[i].label, cx, my + 182);
-    }
-
-    ctx.fillStyle = '#6EE7B7';
-    ctx.font = '700 13px "PingFang SC", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('🏆 本关表现击败了全国 ' + p.percentile + '% 的挑战者！', 195, my + 240);
-
-    // Share button
-    drawButton(ctx, hitAreas, {
-      id: 'share_win',
-      x: mx + 22,
-      y: my + 266,
-      w: mw - 44,
-      h: 48,
-      radius: 14,
-      fill: 'rgba(56, 189, 248, 0.2)',
-      stroke: '#38BDF8',
-      color: '#7DD3FC',
-      bold: true,
-      fontSize: 14,
-      label: '📤 分享战绩给好友 / 复制战报'
-    });
-
-    // Next level primary CTA
-    const nextGrad = ctx.createLinearGradient(mx + 22, my + 326, mx + mw - 22, my + 378);
-    nextGrad.addColorStop(0, '#10B981');
-    nextGrad.addColorStop(1, '#0EA5E9');
-    drawButton(ctx, hitAreas, {
-      id: 'next_level',
-      x: mx + 22,
-      y: my + 326,
-      w: mw - 44,
-      h: 52,
-      radius: 15,
-      fill: nextGrad,
-      glow: 'rgba(16, 185, 129, 0.35)',
-      color: '#FFFFFF',
-      bold: true,
-      fontSize: 16,
-      label: p.levelData.isDaily ? '继续主线闯关 →' : '挑战第 ' + (p.levelData.levelNum + 1) + ' 关 →'
-    });
-
-    drawButton(ctx, hitAreas, {
-      id: 'go_home',
-      x: mx + 100,
-      y: my + 392,
-      w: mw - 200,
-      h: 34,
-      radius: 10,
-      fill: 'transparent',
-      color: THEME.inkSub,
-      fontSize: 13,
-      label: '返回主页'
-    });
-  }
-
-  function renderToast(ctx, state) {
-    if (!state.toastMsg || state.toastTimer <= 0) return;
-    ctx.save();
-    ctx.globalAlpha = Math.min(1, state.toastTimer * 2.5);
-    fillRoundRect(ctx, 45, 744, 300, 40, 20, 'rgba(15, 23, 42, 0.94)', 'rgba(56, 189, 248, 0.4)', 1.2);
-    ctx.fillStyle = '#F8FAFC';
-    ctx.font = '600 13px "PingFang SC", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(state.toastMsg, 195, 764.5);
-    ctx.restore();
-  }
-
-  function render(ctx, state, safeTop) {
-    const hitAreas = [];
-    if (state.screen === 'home') {
-      renderHome(ctx, state, hitAreas, safeTop);
-    } else if (state.screen === 'play' && state.play) {
-      renderPlay(ctx, state, hitAreas, safeTop);
-    }
-
-    if (state.modal === 'fail' && state.play) {
-      renderFailModal(ctx, state, hitAreas);
-    } else if (state.modal === 'win' && state.play) {
-      renderWinModal(ctx, state, hitAreas);
-    }
-
-    renderToast(ctx, state);
-    state.hitAreas = hitAreas;
-  }
-
-  const exported = {
-    THEME: THEME,
-    render: render
+  // Raised buttons share the same rim and gloss as the pieces on the board.
+  const skins = {
+    sun: ['#fff07a', '#ffbd23', '#f38d1b', '#984910'],
+    blue: ['#55d9ff', '#2486f7', '#1963cf', '#174887'],
+    paper: [white, '#effaff', '#bbdffa', '#4786be'],
+    rose: ['#ff9a88', '#ff5269', '#df3865', '#a92b55']
   };
 
-  if (typeof module !== 'undefined' && module.exports) {
-    module.exports = exported;
-  } else {
-    root.ArrowPop = root.ArrowPop || {};
-    root.ArrowPop.Renderer = exported;
+  function button(ctx, areas, id, x, y, w, h, skin, r) {
+    const p = skins[skin],
+      depth = h > 55 ? 6 : 4;
+    const border = skin === 'paper' ? 1.8 : 2.5;
+    box(ctx, x, y + depth + 3, w, h, r, 'rgba(25,78,147,.13)');
+    box(ctx, x, y + depth, w, h, r, p[2], p[3], border);
+    box(ctx, x, y, w, h, r, gradient(ctx, y, y + h, p[0], p[1]), p[3], border);
+    box(ctx, x + 3, y + 3, w - 6, h - 6, r - 3, null, 'rgba(255,255,255,0.46)', 2);
+    if (skin !== 'paper') {
+      path(
+        ctx,
+        [
+          [x + 10, y + 16],
+          [x + 12, y + 8, x + 22, y + 8]
+        ],
+        null,
+        'rgba(255,255,255,0.79)',
+        4
+      );
+      oval(ctx, x + 30, y + 8, 2.7, 2, white);
+    }
+    hit(areas, id, x, y, w, h + depth);
   }
+
+  function roundButton(ctx, areas, id, x, y, symbol) {
+    button(ctx, areas, id, x - 21, y - 21, 42, 42, 'paper', 21);
+    icon(ctx, symbol, x, y, 25);
+  }
+
+  function stats(ctx, y, columns, width) {
+    const step = width / 3;
+    for (let i = 0; i < 3; i++) {
+      const x = 195 + (i - 1) * step;
+      if (i) box(ctx, x - step / 2, y - 18, 1.5, 36, 1, '#9bc6e7');
+      label(ctx, String(columns[i][0]), x, y - 10, 21, ink, 900, 'center', step - 8);
+      label(ctx, columns[i][1], x, y + 15, 12, muted, 700);
+    }
+  }
+
+  function arrow(ctx, x, y, dir, length, thickness, color) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate({ R: 0, L: Math.PI, U: -Math.PI / 2, D: Math.PI / 2 }[dir]);
+    const tip = length / 2;
+    const head = Math.min(length * 0.42, thickness * 1.8);
+    path(
+      ctx,
+      [
+        [-tip, 0],
+        [tip - 1, 0]
+      ],
+      null,
+      color,
+      thickness
+    );
+    path(
+      ctx,
+      [
+        [tip - head, -head],
+        [tip, 0],
+        [tip - head, head]
+      ],
+      null,
+      color,
+      thickness
+    );
+    ctx.restore();
+  }
+
+  function tile(ctx, w, h, pal, dir, bomb) {
+    const unit = Math.min(w, h);
+    const r = Math.min(15, unit * 0.27);
+    const d = unit * 0.085;
+    const x = -w / 2,
+      y = -h / 2 - d / 2;
+    const stroke = Math.min(2.3, unit * 0.052);
+    box(ctx, x, y + d, w, h, r, pal.dark, pal.dark, stroke);
+    box(ctx, x, y, w, h, r, gradient(ctx, y, y + h, pal.light, pal.main), pal.dark, stroke);
+    if (bomb) {
+      ctx.save();
+      box(ctx, x, y, w, h, r);
+      ctx.clip();
+      for (let i = x - h; i < w / 2; i += 15) {
+        path(
+          ctx,
+          [
+            [i, y + h],
+            [i + h, y]
+          ],
+          null,
+          'rgba(255,232,134,0.40)',
+          7
+        );
+      }
+      ctx.restore();
+    }
+    box(ctx, x + 2, y + 2, w - 4, h - 4, r - 2, null, 'rgba(255,255,255,0.38)', 1.6);
+    path(
+      ctx,
+      [
+        [x + 5, y + r],
+        [x + 5, y + 5, x + r, y + 5]
+      ],
+      null,
+      'rgba(255,255,255,0.67)',
+      Math.min(unit * 0.067, 4)
+    );
+    const span = dir === 'L' || dir === 'R' ? w : h;
+    const len = Math.min(span * 0.56, unit * 1.42);
+    const thick = unit * 0.14;
+    arrow(ctx, 0, 0, dir, len, thick * 1.12, pal.dark);
+    arrow(ctx, 0, -d * 0.46, dir, len, thick, white);
+  }
+
+  function renderHome(ctx, state, areas, view) {
+    const t = state.time,
+      top = view.top;
+    const extra = view.extra;
+    const hero = top + 194 + extra * 0.47;
+    const first = top + 307 + extra * 0.57;
+    Art.sky(ctx, view, first - 6, t);
+    const nav = top + 26;
+    roundButton(ctx, areas, 'toggle_sound', 39, nav, state.soundEnabled ? 'sound' : 'muted');
+    roundButton(ctx, areas, 'show_help', 351, nav, 'help');
+    Art.title(ctx, top + 78 + extra * 0.15, 0.88 + extra * 0.00085);
+
+    // Dashed loop, drifting arrows and stars around the flight path
+    ctx.save();
+    ctx.translate(195, hero);
+    const scale = 0.86 + extra * 0.00155;
+    ctx.scale(scale, scale);
+    ctx.setLineDash([6, 7]);
+    ctx.lineDashOffset = -t * 20;
+    path(
+      ctx,
+      [
+        [-255, 71],
+        [-134, 101, -114, -22, -158, 11],
+        [-199, 42, -153, 92, -48, 31]
+      ],
+      null,
+      white,
+      3
+    );
+    ctx.setLineDash([]);
+    const pieces = [
+      [-118, -19, -0.28, 1, 'R'],
+      [124, -38, 0.31, 2, 'U'],
+      [140, 70, -0.18, 4, 'L']
+    ];
+    for (let i = 0; i < pieces.length; i++) {
+      const [x, y, a, p, dir] = pieces[i];
+      ctx.save();
+      ctx.translate(x, y + Math.sin(t * 2 + i) * 5);
+      ctx.rotate(a + 0.06 * Math.cos(t * 2 + i));
+      tile(ctx, i === 1 ? 32 : 55, i === 1 ? 51 : 32, LevelGen.BLOCK_COLORS[p], dir);
+      ctx.restore();
+    }
+    star(ctx, -130, 69, 13, 0.19, '#ffdc39', '#eb8f13');
+    star(ctx, 104, 12, 10, -0.35, '#ffec5c', '#ffad2b');
+    for (const pt of [
+      [-64, -47],
+      [-104, 16],
+      [80, -49],
+      [150, 28],
+      [-94, 90],
+      [65, 100]
+    ]) {
+      twinkle(ctx, pt[0], pt[1], 6 + Math.sin(t * 3 + pt[0]) * 2, white);
+    }
+    Art.pilot(ctx, -2, -4, 1, t);
+    ctx.restore();
+
+    const level = state.stats.currentLevel || 1;
+    button(ctx, areas, 'start_campaign', 42, first, 306, 62, 'sun', 30);
+    icon(ctx, 'play', 85, first + 32, 26, '#773a15');
+    label(ctx, level > 1 ? '继续闯关' : '开始闯关', 165, first + 31, 25, '#713511', 900);
+    box(ctx, 236, first + 16, 86, 31, 16, '#ffeb8c', '#eda623', 1.5);
+    label(ctx, '第 ' + level + ' 关', 279, first + 31, 15, '#893e13', 900, 'center', 76);
+
+    const daily = top + 381 + extra * 0.6;
+    const done = state.stats.dailyDone && state.stats.dailyDone[state.todayKey];
+    button(ctx, areas, 'start_daily', 53, daily, 284, 51, 'blue', 25);
+    icon(ctx, 'calendar', 91, daily + 25, 29);
+    label(ctx, done ? '今日已通关' : '每日挑战', 159, daily + 25, 18, white, 900);
+    label(
+      ctx,
+      done ? '再玩一次' : state.todayKey.slice(5, 7) + '月' + state.todayKey.slice(8) + '日',
+      250,
+      daily + 26,
+      13,
+      white,
+      800
+    );
+    path(
+      ctx,
+      [
+        [298, daily + 20],
+        [304, daily + 26],
+        [298, daily + 32]
+      ],
+      null,
+      white,
+      3
+    );
+
+    const row = top + 485 + extra * 0.71;
+    label(ctx, '快速选关', 195, row - 25, 16);
+    for (const s of [-1, 1]) {
+      path(
+        ctx,
+        [
+          [195 + s * 56, row - 25],
+          [195 + s * 104, row - 25]
+        ],
+        null,
+        '#7dbce5',
+        2
+      );
+      twinkle(ctx, 195 + s * 48, row - 25, 5, '#599ece');
+    }
+    const jumps = [
+      [1, '热身', 'leaf'],
+      [3, '心结', 'ice'],
+      [5, '锁链', 'lock'],
+      [8, '宗师', 'crown']
+    ];
+    for (let i = 0; i < jumps.length; i++) {
+      const [num, text, symbol] = jumps[i];
+      const x = 63 + i * 88;
+      button(ctx, areas, 'jump_lv' + num, x - 39, row, 78, 92, 'paper', 19);
+      icon(ctx, symbol, x, row + 24, 30);
+      label(ctx, text, x, row + 53, 16);
+      label(ctx, '第 ' + num + ' 关', x, row + 74, 12, muted, 700);
+    }
+    stats(
+      ctx,
+      top + 623 + extra * 0.92,
+      [
+        [state.stats.levelsCleared || 0, '累计通关'],
+        [state.stats.totalArrows || 0, '消除箭块'],
+        ['×' + (state.stats.bestCombo || 0), '最高连击']
+      ],
+      333
+    );
+  }
+
+  function drawBlock(ctx, b, world, time, hint, hammer) {
+    const cell = world.cellSize;
+    const gap = cell * 0.16;
+    const w = b.pw - gap,
+      h = b.ph - gap;
+    const r = Math.min(15, cell * 0.23);
+    const bomb = b.kind === 'bomb';
+    const pal =
+      b.flashRed > 0
+        ? { main: '#ec1537', light: '#ff4b51', dark: '#ac113a' }
+        : bomb
+          ? { main: '#ff5319', light: '#ffa820', dark: '#bd3615' }
+          : LevelGen.BLOCK_COLORS[b.colorIdx];
+    const key = b.keyRole === 'key';
+    const kp = b.keyGroup ? LevelGen.KEY_PALETTE[b.keyGroup - 1] : null;
+    const focus = hint || (key && world.highlightKeyGroup === b.keyGroup);
+
+    ctx.save();
+    ctx.translate(b.x + b.ox + b.pw / 2, b.y + b.oy + b.ph / 2);
+    ctx.scale(b.scaleX, b.scaleY);
+    tile(ctx, w, h, pal, b.dir, bomb);
+
+    // Place badges over the outer rim so they never cover a short arrowhead.
+    const badge = Math.min(11, cell * 0.215);
+    const inset = badge * 0.62;
+    if (bomb) {
+      const x = -w / 2 + inset,
+        y = -h / 2 + inset;
+      oval(ctx, x, y, badge, badge, '#ae2d22', '#ffed8c', 1.6);
+      icon(ctx, 'bolt', x, y, badge * 1.6, '#ffe550');
+    }
+    if (b.ice > 0) {
+      box(ctx, -w / 2, -h / 2, w, h, r, 'rgba(155,231,255,0.40)', '#d5ffff', 2);
+      path(
+        ctx,
+        [
+          [-w / 2 + 5, h / 2 - 6],
+          [-w / 2 + cell * 0.35, -h / 2 + 4]
+        ],
+        null,
+        'rgba(255,255,255,0.53)',
+        3
+      );
+      path(
+        ctx,
+        [
+          [w / 2 - 5, h / 2 - 9],
+          [w / 2 - 17, h / 2 - 3],
+          [w / 2 - 3, h / 2 - 21]
+        ],
+        '#d8faff'
+      );
+      const x = w / 2 - inset,
+        y = -h / 2 + inset;
+      oval(ctx, x, y, badge, badge, '#17609c', '#e2ffff', 1.7);
+      label(ctx, String(b.ice), x, y, badge * 1.36, white);
+    }
+    if (kp && (key || b.locked)) {
+      box(ctx, -w / 2, -h / 2, w, h, r, b.locked ? 'rgba(21,38,86,0.53)' : null, kp.color, 2.2);
+      const x = -w / 2 + inset,
+        y = -h / 2 + inset;
+      oval(ctx, x, y, badge, badge, b.locked ? kp.color : kp.dark, kp.color, 2.2);
+      icon(ctx, b.locked ? 'lock' : 'key', x, y, badge * 1.52, b.locked ? kp.dark : white);
+    }
+    if (b.flashWhite > 0) {
+      box(ctx, -w / 2, -h / 2, w, h, r, 'rgba(255,255,255,' + Math.min(0.65, b.flashWhite * 2.5) + ')');
+    }
+    if (focus || hammer) {
+      const pulse = 0.5 + 0.5 * Math.sin(time * 9);
+      ctx.globalAlpha = focus ? 1 : 0.5 + pulse * 0.4;
+      box(
+        ctx,
+        -w / 2 - 2,
+        -h / 2 - 2,
+        w + 4,
+        h + 4,
+        r + 2,
+        null,
+        focus && !hint ? kp.color : '#ffec2f',
+        focus ? 3 + pulse * 2 : 1.8
+      );
+      if (focus) {
+        box(ctx, -w / 2, -h / 2, w, h, r, 'rgba(255,255,255,' + pulse * 0.25 + ')', white, 2);
+        twinkle(ctx, -w / 2 + 4, h / 2 - 4, 6 + pulse * 6, white);
+        twinkle(ctx, w / 2 - 5, -h / 2 + 5, 12 - pulse * 5, white);
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawPillar(ctx, world, pos) {
+    const s = world.cellSize;
+    ctx.save();
+    ctx.translate(world.originX + (pos[1] + 0.5) * s, world.originY + (pos[0] + 0.5) * s);
+    ctx.scale(s / 40, s / 40);
+    box(ctx, -17, -16, 34, 34, 7, '#425a7a', '#122c54', 2);
+    box(ctx, -17, -18, 34, 32, 7, gradient(ctx, -18, 14, '#b9d4ec', '#6982a4'), '#d5e7f7', 1.5);
+    for (const i of [-1, 1]) {
+      path(
+        ctx,
+        [
+          [-6, i * 6 - 2],
+          [6, -i * 6 - 2]
+        ],
+        null,
+        '#4a607e',
+        4
+      );
+      for (const j of [-1, 1]) oval(ctx, i * 12, j * 11 - 2, 1.7, 1.7, '#475f7c');
+    }
+    ctx.restore();
+  }
+
+  function drawHint(ctx, world, b, time) {
+    const v = LevelGen.DIR_VEC[b.dir];
+    const x = b.x + b.pw / 2,
+      y = b.y + b.ph / 2;
+    const endX = v.dc ? world.originX + (world.gridW * (1 + v.dc)) / 2 + v.dc * 12 : x;
+    const endY = v.dr ? world.originY + (world.gridH * (1 + v.dr)) / 2 + v.dr * 12 : y;
+    ctx.save();
+    ctx.setLineDash([6, 8]);
+    ctx.lineDashOffset = -time * 45;
+    path(
+      ctx,
+      [
+        [x, y],
+        [endX, endY]
+      ],
+      null,
+      '#ffe65b',
+      4
+    );
+    ctx.restore();
+  }
+
+  function drawBoard(ctx, state) {
+    const p = state.play,
+      world = p.world,
+      rect = p.boardRect;
+    ctx.save();
+    if (world.shake > 0) {
+      const amount = 44 * world.shake;
+      ctx.translate((Math.random() - 0.5) * amount, (Math.random() - 0.5) * amount);
+    }
+    const rim = p.hammerMode ? '#ffbe21' : p.combo >= 4 ? '#69fbea' : white;
+    box(ctx, rect.x - 9, rect.y - 4, rect.size + 18, rect.size + 18, 25, '#87bfe7', '#215492', 2.5);
+    box(ctx, rect.x - 9, rect.y - 10, rect.size + 18, rect.size + 18, 25, rim, '#215492', 2.5);
+    box(
+      ctx,
+      rect.x - 3,
+      rect.y - 4,
+      rect.size + 6,
+      rect.size + 6,
+      20,
+      gradient(ctx, rect.y, rect.y + rect.size, '#153664', '#285695')
+    );
+    for (let r = 0; r < world.rows; r++) {
+      for (let c = 0; c < world.cols; c++) {
+        oval(
+          ctx,
+          world.originX + (c + 0.5) * world.cellSize,
+          world.originY + (r + 0.5) * world.cellSize,
+          2,
+          2,
+          'rgba(255,255,255,0.22)'
+        );
+      }
+    }
+    for (const pos of world.pillars) drawPillar(ctx, world, pos);
+    const hinted = p.hintBlockId && world.blocks.find((b) => b.id === p.hintBlockId && b.state === 'idle');
+    if (hinted) drawHint(ctx, world, hinted, state.time);
+    for (const tr of world.trails) {
+      const fraction = tr.life / tr.maxLife;
+      ctx.globalAlpha = fraction * 0.65;
+      oval(ctx, tr.x, tr.y, tr.r * fraction, tr.r * fraction, tr.color);
+    }
+    ctx.globalAlpha = 1;
+    for (const b of world.blocks) {
+      if (b.state === 'idle' || b.state === 'bonk') drawBlock(ctx, b, world, state.time, b === hinted, p.hammerMode);
+    }
+    for (const b of world.blocks) {
+      if (b.state === 'flying') drawBlock(ctx, b, world, state.time, false, false);
+    }
+    for (const beam of world.beams) {
+      ctx.globalAlpha = beam.life / beam.maxLife;
+      path(
+        ctx,
+        [
+          [beam.x1, beam.y1],
+          [beam.x2, beam.y2]
+        ],
+        null,
+        beam.color,
+        6
+      );
+      path(
+        ctx,
+        [
+          [beam.x1, beam.y1],
+          [beam.x2, beam.y2]
+        ],
+        null,
+        white,
+        2
+      );
+    }
+    for (const ring of world.rings) {
+      ctx.globalAlpha = ring.life / ring.maxLife;
+      oval(ctx, ring.x, ring.y, ring.r, ring.r, null, ring.color, 3.5);
+    }
+    ctx.globalAlpha = 1;
+    if (state.modal !== 'win') drawShards(ctx, world.shards);
+    for (const ft of world.floatTexts) {
+      ctx.globalAlpha = Math.min(1, ft.life * 2);
+      const x = Math.min(305, Math.max(85, ft.x));
+      label(ctx, ft.text, x, ft.y, 16, ft.color);
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 4;
+      ctx.strokeText(ft.text, x, ft.y);
+      ctx.fillText(ft.text, x, ft.y);
+    }
+    ctx.restore();
+  }
+
+  function drawShards(ctx, shards) {
+    for (const s of shards) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, s.life * 2);
+      ctx.translate(s.x, s.y);
+      ctx.rotate(s.rot);
+      ctx.fillStyle = s.color;
+      ctx.fillRect(-s.size / 2, -s.size / 2, s.size, s.size * 0.72);
+      ctx.restore();
+    }
+  }
+
+  function renderPlay(ctx, state, areas, view) {
+    Art.sky(ctx, view, 420, state.time);
+    const p = state.play,
+      level = p.levelData;
+    const extra = view.extra;
+    const nav = view.top + 27 + extra * 0.07;
+    roundButton(ctx, areas, 'go_home', 39, nav, 'back');
+    roundButton(ctx, areas, 'toggle_sound', 351, nav, state.soundEnabled ? 'sound' : 'muted');
+    const title = level.isDaily ? '每日挑战' : '第 ' + level.levelNum + ' 关';
+    label(ctx, title, 195, nav - 7, 24, white, 900);
+    ctx.strokeStyle = '#17539a';
+    ctx.lineWidth = 5;
+    ctx.strokeText(title, 195, nav - 7);
+    ctx.fillText(title, 195, nav - 7);
+    label(ctx, level.title.split(' · ').pop(), 195, nav + 21, 13, ink, 800);
+    const hud = nav + 58 + extra * 0.094;
+    box(ctx, 18, hud - 20, 354, 44, 22, '#ecfaff', '#3881c0', 2);
+    const step = p.maxHearts === 5 ? 18 : 23;
+    for (let i = 0; i < p.maxHearts; i++) {
+      icon(
+        ctx,
+        i < p.hearts ? 'heart' : 'empty',
+        78 + step * (i - (p.maxHearts - 1) / 2),
+        hud + 2,
+        step + 2,
+        i < p.hearts ? '#d1345b' : '#9fb9d5'
+      );
+    }
+    label(ctx, '剩余 ' + p.remaining + ' / ' + p.totalBlocks, 195, hud + 1, 15, ink, 900);
+    icon(ctx, 'clock', 289, hud + 1, 20);
+    label(ctx, formatTime(p.elapsed), 330, hud + 1, 16, ink, 900, 'center', 60);
+
+    const progress = (p.totalBlocks - p.remaining) / p.totalBlocks;
+    const track = (hud + 24 + p.boardRect.y - 10) / 2;
+    box(ctx, 36, track - 4, 318, 8, 4, '#469edb');
+    if (progress > 0) box(ctx, 36, track - 4, 318 * progress, 8, 4, '#ffde3a');
+    star(ctx, 354, track, 10, 0, '#ffda3a', '#d37a16');
+    const plane = 36 + 318 * progress;
+    path(
+      ctx,
+      [
+        [plane - 10, track - 8],
+        [plane + 11, track],
+        [plane - 10, track + 8],
+        [plane - 6, track]
+      ],
+      white,
+      '#1c5cad',
+      2
+    );
+    path(
+      ctx,
+      [
+        [plane - 6, track],
+        [plane + 6, track]
+      ],
+      null,
+      '#6ebaf6',
+      1.7
+    );
+
+    drawBoard(ctx, state);
+    const dock = view.bottom - 105 - extra * 0.14;
+    const tip = (p.boardRect.y + p.boardRect.size + 14 + dock) / 2;
+    if (state.toastTimer > 0 && !state.modal) {
+      toast(ctx, state, tip);
+    } else if (p.hammerMode) {
+      box(ctx, 70, tip - 18, 250, 36, 18, '#fff2ae', '#ec981d', 1.7);
+      label(ctx, '点击要粉碎的箭块', 195, tip, 15, '#874209');
+    } else if (p.combo >= 2) {
+      const fever = p.combo >= 4;
+      box(ctx, 119, tip - 18, 152, 36, 18, fever ? '#ffce35' : '#42cfff', ink, 2);
+      icon(ctx, 'bolt', 143, tip, 23);
+      label(ctx, (fever ? '超燃连击' : '连续消除') + ' ×' + p.combo, 207, tip - 1, 16, ink, 900);
+      box(ctx, 149, tip + 11, (95 * p.comboTimer) / 2.2, 3, 2, white);
+    } else {
+      label(ctx, p.hintBlockId ? '点击闪烁的箭块，让它飞出去' : level.subtitle, 195, tip, 14, muted, 700, 'center', 350);
+    }
+    const tools = [
+      ['tool_hint', 'hint', '提示', p.freeHints],
+      ['tool_hammer', 'hammer', p.hammerMode ? '取消' : '粉碎', p.freeHammers],
+      ['tool_shuffle', 'shuffle', '洗向', p.freeShuffles],
+      ['restart_level', 'restart', '重玩', null]
+    ];
+    for (let i = 0; i < tools.length; i++) {
+      const [id, symbol, text, count] = tools[i],
+        x = 60 + i * 90;
+      const active = i === 1 && p.hammerMode;
+      button(ctx, areas, id, x - 40, dock, 80, 88, active ? 'sun' : 'paper', 18);
+      icon(ctx, symbol, x, dock + 23, 31);
+      label(ctx, text, x, dock + 51, 16);
+      label(
+        ctx,
+        count === null ? '重新开局' : count ? '免费 ×' + count : state.hasRewardedAd ? '看广告' : '再次使用',
+        x,
+        dock + 72,
+        12,
+        active ? '#89430c' : muted,
+        700
+      );
+    }
+  }
+
+  function modalButton(ctx, areas, id, y, text, skin) {
+    button(ctx, areas, id, 64, y, 262, 49, skin, 23);
+    label(ctx, text, 195, y + 24, 18, skin === 'sun' ? '#773511' : skin === 'paper' ? ink : white, 900);
+  }
+
+  function renderHelp(ctx, areas) {
+    label(ctx, '怎么玩', 195, 255, 26, ink, 900);
+    const lessons = [
+      ['play', '清空棋盘', '点击箭块，让它沿箭头方向飞出。'],
+      ['heart', '注意前方', '撞到其他箭块或钢柱会损失一颗心。'],
+      ['ice', '消除冰层', '移走相邻箭块，冰层数字就会减少。'],
+      ['bolt', '爆破箭', '带闪电的箭块飞出时，可消两层冰。'],
+      ['key', '解锁箭块', '先放走钥匙，打开同色的锁。']
+    ];
+    for (let i = 0; i < lessons.length; i++) {
+      const y = 310 + i * 56;
+      const [symbol, headline, body] = lessons[i];
+      oval(ctx, 81, y, 19, 19, '#d6f1ff');
+      icon(ctx, symbol, 81, y, 24);
+      label(ctx, headline, 112, y - 10, 15, ink, 900, 'left');
+      label(ctx, body, 112, y + 12, 13, muted, 600, 'left', 224);
+    }
+    modalButton(ctx, areas, 'close_help', 583, '知道了', 'sun');
+  }
+
+  function renderModal(ctx, state, areas, view) {
+    ctx.fillStyle = 'rgba(9,34,75,.65)';
+    ctx.fillRect(view.x, view.y, view.w, view.h);
+    const win = state.modal === 'win';
+    if (win) drawShards(ctx, state.play.world.shards);
+    box(ctx, 29, 219, 332, 444, 30, '#92ceff', ink, 3);
+    box(ctx, 29, 212, 332, 444, 30, gradient(ctx, 300, 656, white, '#e0f5ff'), ink, 3);
+    if (state.modal === 'help') {
+      renderHelp(ctx, areas);
+      return;
+    }
+
+    const p = state.play;
+    Art.pilot(ctx, 195, 184, 0.71, state.time, !win);
+    if (win) {
+      for (const s of [-1, 1]) {
+        star(ctx, 195 + 95 * s, 222, 15, 0.25 * s, '#ffe956', '#ec9412');
+        twinkle(ctx, 195 + 123 * s, 255, 9, '#ffba19');
+      }
+    }
+    label(
+      ctx,
+      win ? (p.levelData.isDaily ? '每日挑战成功' : '闯关成功！') : '红心耗尽',
+      195,
+      289,
+      28,
+      win ? ink : '#cb355a',
+      900
+    );
+    label(ctx, p.levelData.title, 195, 327, 15, muted, 700);
+    box(ctx, 49, 352, 292, 84, 19, '#d7efff');
+    if (win) {
+      stats(
+        ctx,
+        394,
+        [
+          [formatTime(p.elapsed), '通关用时'],
+          ['×' + p.maxCombo, '最高连击'],
+          [p.hearts, '剩余红心']
+        ],
+        288
+      );
+    } else {
+      const progress = 1 - p.remaining / p.totalBlocks;
+      label(ctx, '还剩 ' + p.remaining + ' 根箭', 71, 380, 16, ink, 800, 'left');
+      label(ctx, '完成 ' + Math.round(progress * 100) + '%', 319, 380, 14, muted, 700, 'right');
+      box(ctx, 71, 402, 248, 12, 6, '#a4c9ed');
+      if (progress > 0) box(ctx, 71, 402, 248 * progress, 12, 6, '#258afa');
+    }
+    const next = p.levelData.isDaily ? '继续主线闯关' : '挑战第 ' + (p.levelData.levelNum + 1) + ' 关';
+    const revive = state.hasRewardedAd ? '看视频复活 · 恢复 3 颗心' : '复活 · 恢复 3 颗心';
+    const share = state.isWX ? '分享战绩' : '复制战报';
+    modalButton(ctx, areas, win ? 'next_level' : 'revive_hearts', 462, win ? next : revive, win ? 'sun' : 'rose');
+    modalButton(ctx, areas, win ? 'share_win' : 'restart_level', 530, win ? share : '重新挑战', 'paper');
+    label(ctx, '返回首页', 195, 618, 15, muted);
+    hit(areas, 'go_home', 132, 594, 126, 48);
+  }
+
+  function toast(ctx, state, y) {
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, state.toastTimer * 3);
+    box(ctx, 32, y - 18, 326, 36, 18, ink);
+    label(ctx, state.toastMsg, 195, y, 14, white, 700, 'center', 300);
+    ctx.restore();
+  }
+
+  function render(ctx, state, view) {
+    const areas = [];
+    ctx.lineJoin = ctx.lineCap = 'round';
+    if (state.screen === 'home') renderHome(ctx, state, areas, view);
+    else renderPlay(ctx, state, areas, view);
+    if (state.modal) {
+      areas.length = 0;
+      renderModal(ctx, state, areas, view);
+    }
+    if (state.toastTimer > 0 && (state.screen === 'home' || state.modal)) {
+      toast(ctx, state, view.bottom - 33);
+    }
+    state.hitAreas = areas;
+  }
+
+  const exported = { THEME, render };
+  if (commonJS) module.exports = exported;
+  else root.ArrowPop.Renderer = exported;
 })(typeof globalThis !== 'undefined' ? globalThis : typeof window !== 'undefined' ? window : global);

@@ -1,6 +1,7 @@
 (function (root) {
   const DESIGN_W = 390;
   const DESIGN_H = 844;
+  const MIN_H = 668;
 
   function isWeChatEnv() {
     return typeof wx !== 'undefined' && typeof wx.createCanvas === 'function';
@@ -17,7 +18,9 @@
     let scale = 1;
     let offsetX = 0;
     let offsetY = 0;
-    let safeTop = 14;
+    let safeTop = 12;
+    let safeBottom = 12;
+    let view;
     let rewardedAd = null;
 
     if (isWX) {
@@ -30,12 +33,17 @@
       canvas.height = Math.round(screenH * dpr);
       ctx = canvas.getContext('2d');
 
+      safeTop = (sys.statusBarHeight || 20) + 42;
+      if (sys.safeArea && sys.safeArea.bottom > 0) {
+        safeBottom = Math.max(12, screenH - sys.safeArea.bottom + 4);
+      }
+
       if (typeof wx.getMenuButtonBoundingClientRect === 'function') {
         try {
           const menu = wx.getMenuButtonBoundingClientRect();
           if (menu && menu.bottom) safeTop = Math.max(12, Math.round(menu.bottom + 6));
         } catch (e) {
-          safeTop = (sys.statusBarHeight || 20) + 6;
+          // Retain the status bar fallback.
         }
       }
 
@@ -57,7 +65,6 @@
     } else {
       canvas = (options && options.canvas) || document.getElementById('game-canvas');
       ctx = canvas.getContext('2d');
-      safeTop = 12;
     }
 
     function updateLayout() {
@@ -66,8 +73,8 @@
         const rect = parent
           ? parent.getBoundingClientRect()
           : { width: window.innerWidth, height: window.innerHeight };
-        screenW = Math.max(320, rect.width);
-        screenH = Math.max(480, rect.height);
+        screenW = Math.max(1, rect.width);
+        screenH = Math.max(1, rect.height);
         dpr = Math.min(window.devicePixelRatio || 1, 3);
         canvas.width = Math.round(screenW * dpr);
         canvas.height = Math.round(screenH * dpr);
@@ -75,9 +82,19 @@
         canvas.style.height = screenH + 'px';
       }
 
-      scale = Math.min(screenW / DESIGN_W, screenH / DESIGN_H);
+      // Keep physics centered in the same design coordinates on every aspect ratio.
+      // Flexible space above and below the board absorbs menu and gesture insets.
+      const usable = Math.max(1, screenH - safeTop - safeBottom);
+      scale = Math.min(screenW / DESIGN_W, usable / MIN_H);
       offsetX = (screenW - DESIGN_W * scale) * 0.5;
-      offsetY = (screenH - DESIGN_H * scale) * 0.5;
+      offsetY = safeTop + (usable - DESIGN_H * scale) * 0.5;
+      const height = Math.min(DESIGN_H, usable / scale);
+      const margin = (DESIGN_H - height) * 0.5;
+      view = {
+        x: -offsetX / scale, y: -offsetY / scale,
+        w: screenW / scale, h: screenH / scale,
+        top: margin, bottom: DESIGN_H - margin, extra: height - MIN_H
+      };
     }
 
     updateLayout();
@@ -169,11 +186,12 @@
         let imageUrl = '';
         try {
           if (typeof canvas.toTempFilePathSync === 'function') {
+            // Crop the pilot, level and scores together at the share card's 5:4 ratio.
             imageUrl = canvas.toTempFilePathSync({
-              x: 0,
-              y: 0,
-              width: canvas.width,
-              height: canvas.height,
+              x: Math.round(offsetX * dpr),
+              y: Math.round((offsetY + 134 * scale) * dpr),
+              width: Math.round(DESIGN_W * scale * dpr),
+              height: Math.round(DESIGN_W * 0.8 * scale * dpr),
               destWidth: 500,
               destHeight: 400
             });
@@ -256,11 +274,10 @@
       DESIGN_W: DESIGN_W,
       DESIGN_H: DESIGN_H,
       isWX: isWX,
+      hasRewardedAd: Boolean(rewardedAd),
       canvas: canvas,
       ctx: ctx,
-      getSafeTop: function () {
-        return Math.min(96, safeTop / scale);
-      },
+      getView: function () { return view; },
       bindInput: bindInput,
       beginFrame: beginFrame,
       endFrame: endFrame,

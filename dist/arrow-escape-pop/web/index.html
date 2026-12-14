@@ -16,7 +16,7 @@
     html, body {
       width: 100%;
       height: 100%;
-      background: radial-gradient(circle at top, #1e293b 0%, #050814 75%);
+      background: radial-gradient(circle at top, #42a5f5 0%, #163972 90%);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -30,13 +30,14 @@
       aspect-ratio: 390 / 844;
       border-radius: 28px;
       overflow: hidden;
-      box-shadow: 0 28px 76px rgba(0, 0, 0, 0.7), 0 0 0 2px rgba(56, 189, 248, 0.25);
-      background: #0B1120;
+      box-shadow: 0 28px 76px rgba(7, 34, 85, 0.4), 0 0 0 3px rgba(255, 255, 255, 0.4);
+      background: #58bcff;
     }
     @media (max-width: 480px) {
       .phone-frame {
         width: 100vw;
         height: 100vh;
+        height: 100dvh;
         border-radius: 0;
         box-shadow: none;
       }
@@ -59,6 +60,7 @@
   <script src="../src/physics.js"></script>
   <script src="../src/platform.js"></script>
   <script src="../src/audio.js"></script>
+  <script src="../src/art.js"></script>
   <script src="../src/renderer.js"></script>
   <script src="../src/game.js"></script>
   <script>

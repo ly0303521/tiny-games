@@ -74,6 +74,7 @@ function createMockCtx() {
   const noop = function () {};
   return {
     save: noop, restore: noop, translate: noop, scale: noop, rotate: noop,
+    quadraticCurveTo: noop, bezierCurveTo: noop, strokeText: noop,
     beginPath: noop, closePath: noop, moveTo: noop, lineTo: noop, arcTo: noop, arc: noop,
     fill: noop, stroke: noop, clip: noop, fillRect: noop, strokeRect: noop, fillText: noop,
     setLineDash: noop,
@@ -88,7 +89,7 @@ let tapHandler = null;
 let loopCb = null;
 const mockPlatform = {
   DESIGN_W: 390, DESIGN_H: 844, isWX: false, ctx: createMockCtx(),
-  getSafeTop: function () { return 12; },
+  getView: function () { return { x: 0, y: 0, w: 390, h: 844, top: 12, bottom: 832, extra: 152 }; },
   bindInput: function (h) { tapHandler = h.onTap; },
   beginFrame: function () {}, endFrame: function () {},
   vibrate: function () {},
@@ -148,5 +149,69 @@ while (g.state.modal !== 'win' && steps < 100) {
 }
 assert(g.state.modal === 'win' && g.state.stats.levelsCleared === 1, 'Victory modal did not trigger cleanly');
 console.log('✅ End-to-end headless controller, tools, physics & renderer smoke test passed!');
+
+// Exercise the actual WeChat layout transform and inverse touch mapping with
+// compact, notched and tall screens. Keep the renderer independent of DPR.
+const Platform = require('../src/platform.js');
+for (const [width, height, menu, bottom, dpr] of [
+  [320, 568, 64, 0, 2], [390, 844, 88, 34, 3], [430, 960, 91, 34, 3]
+]) {
+  let touch, frame, crop;
+  global.wx = {
+    getWindowInfo: () => ({
+      windowWidth: width, windowHeight: height, pixelRatio: dpr,
+      safeArea: { bottom: height - bottom }
+    }),
+    createCanvas: () => ({
+      getContext: createMockCtx,
+      toTempFilePathSync: (rect) => { crop = rect; return 'preview'; }
+    }),
+    getMenuButtonBoundingClientRect: () => ({ bottom: menu }),
+    onTouchStart: (cb) => { touch = cb; },
+    shareAppMessage: () => {}
+  };
+  const platform = Platform.createPlatform();
+  platform.onLoop = (cb) => { frame = () => cb(0.016); };
+  const game = Game.createGame({ platform, audio: mockAudio, prng: PRNG, levelGen: LevelGen, physics: Physics, renderer: Renderer });
+  game.start();
+  frame();
+  const v = platform.getView();
+  const k = width / v.w;
+  function press(id) {
+    const area = game.state.hitAreas.find((a) => a.id === id);
+    assert(area, 'Missing button ' + id);
+    const clientX = (area.x + area.w / 2 - v.x) * k;
+    const clientY = (area.y + area.h / 2 - v.y) * k;
+    touch({ changedTouches: [{ clientX, clientY }] });
+    frame();
+  }
+  function checkBounds() {
+    for (const a of game.state.hitAreas) {
+      assert((a.y - v.y) * k >= menu && (a.y + a.h - v.y) * k <= height - bottom, a.id + ' overlaps system UI');
+      assert(a.x >= v.x && a.x + a.w <= v.x + v.w, a.id + ' exceeds screen width');
+    }
+  }
+  checkBounds();
+  press('show_help');
+  assert(game.state.hitAreas.length === 1, 'Help must intercept taps on the home screen');
+  press('close_help');
+  press('start_daily');
+  assert(game.state.play.levelData.isDaily, 'Daily hit target misplaced');
+  checkBounds();
+  game.state.modal = 'fail';
+  frame();
+  assert(!game.state.hitAreas.some((a) => a.id === 'tool_hint'), 'Tool behind fail modal is tappable');
+  checkBounds();
+  press('revive_hearts');
+  assert(!game.state.modal, 'Revive must dismiss the modal');
+  game.state.modal = 'win';
+  frame();
+  checkBounds();
+  press('share_win');
+  assert(crop.x >= 0 && crop.y >= 0 && crop.x + crop.width <= width * dpr &&
+    crop.y + crop.height <= height * dpr && Math.abs(crop.width / crop.height - 1.25) < 0.01, 'Invalid share card');
+  delete global.wx;
+}
+console.log('✅ WeChat safe areas, touch mapping, modals and share crop verified');
 
 console.log('\n🎉 ALL ARROW ESCAPE GENERATOR & PHYSICS INVARIANTS PASSED!');

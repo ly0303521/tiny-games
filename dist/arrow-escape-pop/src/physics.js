@@ -141,7 +141,7 @@
         world.beams.push({ x1: sx, y1: sy, x2: tx, y2: ty, color: kp.color, life: 0.45, maxLife: 0.45 });
         spawnRing(world, tx, ty, kp.color, 68);
         spawnShatterShards(world, b.x, b.y, b.pw, b.ph, kp.color, 12);
-        spawnFloatText(world, tx, ty - 6, '🔓 锁链解除!', kp.color);
+        spawnFloatText(world, tx, ty - 6, '已解锁！', kp.color);
         unlocked.push(b);
       }
     }
@@ -225,7 +225,7 @@
       spawnShatterShards(world, block.x, block.y, block.pw, block.ph, pal.main, 22);
       spawnShatterShards(world, block.x, block.y, block.pw, block.ph, '#FDE68A', 8);
       spawnRing(world, block.x + block.pw * 0.5, block.y + block.ph * 0.5, '#FBBF24', 95);
-      spawnFloatText(world, block.x + block.pw * 0.5, block.y + block.ph * 0.5, '💥 粉碎！', '#FDE047');
+      spawnFloatText(world, block.x + block.pw * 0.5, block.y + block.ph * 0.5, '粉碎！', '#FDE047');
       world.shake = 0.26;
       const thawed = thawAdjacentIce(world, block, 2);
       const unlocked = unlockKeyGroup(world, block);
@@ -238,7 +238,7 @@
       world.highlightKeyGroup = block.keyGroup;
       world.highlightKeyTimer = 2.0;
       const kp = LevelGen.KEY_PALETTE[(block.keyGroup - 1) % LevelGen.KEY_PALETTE.length];
-      spawnFloatText(world, block.x + block.pw * 0.5, block.y, '🔒 先放' + kp.name + '色钥匙🔑', kp.color);
+      spawnFloatText(world, block.x + block.pw * 0.5, block.y, '先放出' + kp.name + '色钥匙', kp.color);
       return { type: 'locked', block: block };
     }
 
@@ -246,7 +246,7 @@
       // Frozen wobble feedback
       block.ovx = (Math.random() < 0.5 ? -1 : 1) * 180;
       block.flashWhite = 0.2;
-      spawnFloatText(world, block.x + block.pw * 0.5, block.y, '❄️ 先消周围箭破冰', '#BAE6FD');
+      spawnFloatText(world, block.x + block.pw * 0.5, block.y, '移走相邻箭块破冰', '#BAE6FD');
       return { type: 'frozen', block: block };
     }
 
