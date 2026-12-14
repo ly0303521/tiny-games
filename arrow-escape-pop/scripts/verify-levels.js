@@ -193,8 +193,27 @@ for (const [width, height, menu, bottom, dpr] of [
   }
   checkBounds();
   press('show_help');
-  assert(game.state.hitAreas.length === 1, 'Help must intercept taps on the home screen');
+  checkBounds();
+  assert(!game.state.hitAreas.some(a => a.id === 'start_campaign'), 'Help must isolate home buttons');
+  const statsBefore = JSON.stringify(game.state.stats);
+  const demo = game.state.demo;
+  for (let i = 0; i < 120; i++) frame();
+  assert(demo.hit && demo.step === 0, 'First tap must collide');
+  press('demo_pause');
+  const pausedAt = demo.time;
+  frame();
+  assert(demo.time === pausedAt, 'Pause did not freeze the demo');
+  press('demo_pause');
+  for (let i = 0; i < 190; i++) frame();
+  assert(demo.step === 1 && demo.world.blocks[1].state !== 'idle', 'Green arrow should leave first');
+  for (let i = 0; i < 220; i++) frame();
+  assert(Physics.countRemaining(demo.world) === 0, 'Demo must clear both arrows');
+  for (let i = 0; i < 45; i++) frame();
+  assert(game.state.demo !== demo, 'Demo must loop');
+  press('demo_replay');
+  assert(game.state.demo.time < 0.05 && !game.state.demo.hit, 'Replay must reset the scene');
   press('close_help');
+  assert(!game.state.demo && JSON.stringify(game.state.stats) === statsBefore, 'Demo changed saved progress');
   press('start_daily');
   assert(game.state.play.levelData.isDaily, 'Daily hit target misplaced');
   checkBounds();

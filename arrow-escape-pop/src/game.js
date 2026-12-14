@@ -30,6 +30,7 @@
       toastMsg: '',
       toastTimer: 0,
       hitAreas: [],
+      demo: null,
       play: null
     };
 
@@ -42,7 +43,36 @@
       state.toastTimer = 2.2;
     }
 
+    // An isolated 6 × 3 board runs the same collision and escape code as a real level.
+    function startDemo() {
+      const blocks = [
+        { id: 1, r: 1, c: 1, w: 2, h: 1, dir: 'R', colorIdx: 1, cells: [[1, 1], [1, 2]] },
+        { id: 2, r: 1, c: 4, w: 1, h: 2, dir: 'U', colorIdx: 2, cells: [[1, 4], [2, 4]] }
+      ];
+      const world = Physics.createWorld({ rows: 3, cols: 6, blocks }, { x: 0, y: -66, size: 264 });
+      state.demo = { world, time: 0, step: 0, tapped: false, paused: false, hit: false };
+    }
+
+    function updateDemo(dt) {
+      const demo = state.demo;
+      if (demo.paused) return;
+      demo.time += dt;
+      if (demo.time >= 3) {
+        if (demo.step === 2) return startDemo();
+        demo.step++;
+        demo.time -= 3;
+        demo.tapped = false;
+      }
+      if (!demo.tapped && demo.time >= 1.35) {
+        Physics.tapBlock(demo.world, demo.world.blocks[demo.step === 1 ? 1 : 0], false);
+        demo.tapped = true;
+      }
+      // Slow down the tap response so the rebound and direction are easy to follow.
+      Physics.step(demo.world, dt * 0.32, function () { demo.hit = true; });
+    }
+
     function startLevel(levelNum, isDaily) {
+      state.demo = null;
       const levelData = LevelGen.generateLevel(levelNum, { isDaily: Boolean(isDaily) });
       const boardRect = { x: 18, y: 236, size: 354 };
       const world = Physics.createWorld(levelData, boardRect);
@@ -291,7 +321,13 @@
       } else if (id === 'show_help') {
         state.toastTimer = 0;
         state.modal = 'help';
+        startDemo();
+      } else if (id === 'demo_pause') {
+        state.demo.paused = !state.demo.paused;
+      } else if (id === 'demo_replay') {
+        startDemo();
       } else if (id === 'close_help') {
+        state.demo = null;
         state.modal = null;
       } else if (id === 'go_home') {
         state.toastTimer = 0;
@@ -370,6 +406,7 @@
       state.time += dt;
       if (state.toastTimer > 0) state.toastTimer = Math.max(0, state.toastTimer - dt);
 
+      if (state.demo) updateDemo(dt);
       if (state.screen === 'home') return;
 
       const p = state.play;

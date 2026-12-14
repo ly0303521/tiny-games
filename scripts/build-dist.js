@@ -6,6 +6,7 @@
 
 var fs = require('fs');
 var path = require('path');
+var crypto = require('crypto');
 
 var root = __dirname ? path.resolve(__dirname, '..') : process.cwd();
 var dist = path.join(root, 'dist');
@@ -52,6 +53,21 @@ function onlyJs(name) {
   return /\.js$/.test(name);
 }
 
+// GitHub Pages 也直接提供源码目录下的 web 入口，复制前同步其脚本版本。
+function versionScripts(gameDir) {
+  var entry = path.join(gameDir, 'web', 'index.html');
+  var html = fs.readFileSync(entry, 'utf8');
+  var updated = html.replace(
+    /(<script\s+src=["']\.\.\/src\/)([\w.-]+\.js)(?:\?v=[\w.-]+)?(?=["'])/g,
+    function (match, prefix, file) {
+      var content = fs.readFileSync(path.join(gameDir, 'src', file));
+      var version = crypto.createHash('sha256').update(content).digest('hex').slice(0, 12);
+      return prefix + file + '?v=' + version;
+    }
+  );
+  if (updated !== html) fs.writeFileSync(entry, updated);
+}
+
 rmrf(dist);
 fs.mkdirSync(dist, { recursive: true });
 
@@ -67,6 +83,7 @@ for (var g = 0; g < GAMES.length; g++) {
     continue;
   }
   var n = 0;
+  if (id === 'arrow-escape-pop') versionScripts(srcGame);
   n += copyDir(path.join(srcGame, 'web'), path.join(dstGame, 'web'), null);
   n += copyDir(path.join(srcGame, 'src'), path.join(dstGame, 'src'), onlyJs);
   var bytes = 0;

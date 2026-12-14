@@ -147,7 +147,9 @@
     Art.sky(ctx, view, first - 6, t);
     const nav = top + 26;
     roundButton(ctx, areas, 'toggle_sound', 39, nav, state.soundEnabled ? 'sound' : 'muted');
-    roundButton(ctx, areas, 'show_help', 351, nav, 'help');
+    button(ctx, areas, 'show_help', 263, nav - 20, 109, 38, 'paper', 19);
+    icon(ctx, 'play', 282, nav - 1, 16, '#217bdc');
+    label(ctx, '玩法演示', 328, nav - 1, 15);
     Art.title(ctx, top + 78 + extra * 0.15, 0.88 + extra * 0.00085);
 
     // Dashed loop, drifting arrows and stars around the flight path
@@ -615,37 +617,89 @@
     label(ctx, text, 195, y + 24, 18, skin === 'sun' ? '#773511' : skin === 'paper' ? ink : white, 900);
   }
 
-  function renderHelp(ctx, areas) {
-    label(ctx, '怎么玩', 195, 255, 26, ink, 900);
+  function demoPointer(ctx, x, y, t) {
+    const press = Math.max(0, 1 - Math.abs(t - 1.35) * 4);
+    const radius = 11 + 13 * ((t * 1.6) % 1);
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, t * 5, (1.7 - t) * 4);
+    oval(ctx, x, y, radius, radius, null, '#fff07a', 3);
+    ctx.translate(x + 3, y + 2 - 8 * (1 - press));
+    ctx.rotate(-0.35);
+    ctx.scale(1 - press * 0.16, 1 - press * 0.16);
+    path(ctx, [[-4, 21], [-4, 4], [-4, -4, 4, -4, 4, 4], [4, 13],
+      [9, 10, 12, 15], [17, 13, 20, 18], [27, 17, 26, 25],
+      [25, 34, 20, 40], [1, 40], [-13, 24], [-17, 16, -10, 15, -4, 21]], white, ink, 2.5);
+    box(ctx, 0, 37, 22, 8, 3, '#ffce42', ink, 2);
+    ctx.restore();
+  }
+
+  function renderHelp(ctx, areas, demo) {
+    const { world, step, time, hit: collided } = demo;
+    box(ctx, 29, 153, 332, 540, 30, '#92ceff', ink, 3);
+    box(ctx, 29, 146, 332, 540, 30, gradient(ctx, 300, 686, white, '#e0f5ff'), ink, 3);
+    label(ctx, '玩法演示', 58, 184, 23, ink, 900, 'left');
+    for (let i = 0; i < 3; i++) {
+      const lost = i === 2 && collided;
+      icon(ctx, lost ? 'empty' : 'heart', 269 + i * 24, 184, 24, lost ? '#9fb9d5' : '#d1345b');
+    }
+
+    ctx.save();
+    box(ctx, 53, 214, 284, 170, 19, gradient(ctx, 214, 384, '#153664', '#285695'));
+    ctx.clip();
+    ctx.translate(63, 233);
+    for (let r = 0; r < world.rows; r++) {
+      for (let c = 0; c < world.cols; c++) {
+        oval(ctx, (c + 0.5) * world.cellSize, (r + 0.5) * world.cellSize, 2, 2, '#5685b6');
+      }
+    }
+    const target = world.blocks[step === 1 ? 1 : 0];
+    if (step > 0 && !demo.tapped) drawHint(ctx, world, target, time);
+    for (const b of world.blocks) {
+      if (b.state !== 'gone') drawBlock(ctx, b, world, time, false, false);
+    }
+    drawShards(ctx, world.shards);
+    if (time < 1.7) demoPointer(ctx, target.homeX + target.pw / 2, target.homeY + target.ph / 2, time);
+    if (step === 0 && collided) {
+      label(ctx, '撞到了，红心 −1', 132, 21, 16, '#ffdae0');
+    } else if (step === 2 && time > 1.95) {
+      icon(ctx, 'crown', 132, 44, 42);
+      label(ctx, '清空棋盘，过关！', 132, 94, 21, white);
+    }
+    ctx.restore();
+
+    const captions = ['前方有阻挡，撞上会扣一颗心', '先点向上的绿箭，让它飞出去', '再点向右的红箭，清空棋盘'];
+    label(ctx, captions[step], 195, 415, 17);
+    for (let i = 0; i < 3; i++) {
+      const x = 59 + i * 93;
+      box(ctx, x, 441, 86, 6, 3, '#c7e1f7');
+      if (i <= step) box(ctx, x, 441, 86 * (i === step ? time / 3 : 1), 6, 3, '#2387ed');
+    }
     const lessons = [
-      ['play', '清空棋盘', '点击箭块，让它沿箭头方向飞出。'],
-      ['heart', '注意前方', '撞到其他箭块或钢柱会损失一颗心。'],
-      ['ice', '消除冰层', '移走相邻箭块，冰层数字就会减少。'],
-      ['bolt', '爆破箭', '带闪电的箭块飞出时，可消两层冰。'],
-      ['key', '解锁箭块', '先放走钥匙，打开同色的锁。']
+      ['ice', '移走相邻箭块，冰层数字减一。'],
+      ['bolt', '闪电箭飞出，可消除相邻的两层冰。'],
+      ['key', '先放走钥匙，打开同色的锁。']
     ];
     for (let i = 0; i < lessons.length; i++) {
-      const y = 310 + i * 56;
-      const [symbol, headline, body] = lessons[i];
-      oval(ctx, 81, y, 19, 19, '#d6f1ff');
-      icon(ctx, symbol, 81, y, 24);
-      label(ctx, headline, 112, y - 10, 15, ink, 900, 'left');
-      label(ctx, body, 112, y + 12, 13, muted, 600, 'left', 224);
+      const y = 483 + i * 38;
+      icon(ctx, lessons[i][0], 76, y, 24);
+      label(ctx, lessons[i][1], 101, y, 14, muted, 700, 'left', 236);
     }
-    modalButton(ctx, areas, 'close_help', 583, '知道了', 'sun');
+    button(ctx, areas, 'demo_pause', 50, 609, 75, 46, 'paper', 19);
+    label(ctx, demo.paused ? '继续' : '暂停', 87, 632, 15);
+    button(ctx, areas, 'demo_replay', 134, 609, 75, 46, 'paper', 19);
+    label(ctx, '重播', 171, 632, 15);
+    button(ctx, areas, 'close_help', 218, 609, 122, 46, 'sun', 21);
+    label(ctx, '知道了', 279, 632, 17, '#773511');
   }
 
   function renderModal(ctx, state, areas, view) {
     ctx.fillStyle = 'rgba(9,34,75,.65)';
     ctx.fillRect(view.x, view.y, view.w, view.h);
+    if (state.modal === 'help') return renderHelp(ctx, areas, state.demo);
     const win = state.modal === 'win';
     if (win) drawShards(ctx, state.play.world.shards);
     box(ctx, 29, 219, 332, 444, 30, '#92ceff', ink, 3);
     box(ctx, 29, 212, 332, 444, 30, gradient(ctx, 300, 656, white, '#e0f5ff'), ink, 3);
-    if (state.modal === 'help') {
-      renderHelp(ctx, areas);
-      return;
-    }
 
     const p = state.play;
     Art.pilot(ctx, 195, 184, 0.71, state.time, !win);
