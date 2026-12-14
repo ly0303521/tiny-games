@@ -147,11 +147,36 @@ g.start();
 loopCb(0.016);
 assert(g.state.screen === 'home' && g.state.hitAreas.length >= 4, 'Home screen failed to render hit areas');
 
+for (const mode of ['zip', 'tango', 'queens']) {
+  tapDemo('demo_' + mode);
+  assert(g.state.demoMode === mode && g.state.modal === 'rules', 'Wrong home demo');
+  loopCb(6.5);
+  assert(g.state.hitAreas.some(h => h.id === 'demo_play'), 'Missing daily challenge shortcut');
+  tapDemo('close_modal');
+  assert(!g.state.modal && !g.state[mode], 'Home demos should not create games');
+}
+
 // Enter Daily Queens (auto-opens visual rules modal on first visit -> close it -> solve!)
 g.startQueens(true);
 loopCb(0.016);
 assert(g.state.screen === 'queens' && g.state.modal === 'rules', 'Queens first-time rules modal did not auto-open');
-const closeQ = g.state.hitAreas.find(function (h) { return h.id === 'close_modal' && h.y > 500; });
+function tapDemo(id) {
+  const hit = g.state.hitAreas.find(h => h.id === id);
+  assert(hit, 'Missing demo control ' + id);
+  boundHandlers.onDown(hit.x + hit.w / 2, hit.y + hit.h / 2, 0);
+  boundHandlers.onUp();
+  loopCb(0.016);
+}
+assert(g.state.demoMode === 'queens', 'Wrong intro for Queens');
+tapDemo('demo_pause');
+const demoTime = g.state.demoTime;
+loopCb(2);
+assert(g.state.demoPaused && g.state.demoTime === demoTime && !g.state.queens.elapsed, 'Pause should freeze the tutorial and game clock');
+tapDemo('demo_replay');
+assert(!g.state.demoPaused && g.state.demoTime < 0.05, 'Replay should restart the demo');
+loopCb(7);
+assert(!g.state.queens.history.length, 'Demo must not enter any moves');
+const closeQ = g.state.hitAreas.find(function (h) { return h.id === 'close_modal' && h.y > 600; });
 assert(closeQ, 'Queens rules close button missing');
 boundHandlers.onDown(closeQ.x + 10, closeQ.y + 10, 0);
 boundHandlers.onUp(closeQ.x + 10, closeQ.y + 10);

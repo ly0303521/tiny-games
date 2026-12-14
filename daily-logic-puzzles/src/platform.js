@@ -22,6 +22,7 @@
 
     if (isWX) {
       const sys = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync();
+      safeTop = (sys.statusBarHeight || 20) + 40;
       screenW = sys.windowWidth;
       screenH = sys.windowHeight;
       dpr = Math.min(sys.pixelRatio || 2, 3);
@@ -37,7 +38,7 @@
             safeTop = Math.max(12, Math.round(menu.bottom + 6));
           }
         } catch (e) {
-          safeTop = (sys.statusBarHeight || 20) + 6;
+          safeTop = (sys.statusBarHeight || 20) + 40;
         }
       }
 
@@ -336,7 +337,7 @@
       canvas: canvas,
       ctx: ctx,
       getSafeTop: function () {
-        return Math.min(96, safeTop / scale);
+        return Math.max(12, Math.min(96, (safeTop - offsetY) / scale));
       },
       bindInput: bindInput,
       beginFrame: beginFrame,

@@ -5,15 +5,14 @@
       : root.Drop7Chain.Engine;
 
   const THEME = {
-    bg: '#080D1B',
-    bgTop: '#121D38',
+    bg: '#100E2C',
     surface: '#141F36',
     surfaceHi: '#1D2C4A',
-    boardBg: '#0B1222',
-    cellBg: '#121C32',
+    boardBg: '#151333',
+    cellBg: '#292750',
     border: 'rgba(148, 163, 184, 0.22)',
     ink: '#F8FAFC',
-    inkSub: '#94A3B8',
+    inkSub: '#BBB9E1',
     accent: '#38BDF8',
     mint: '#10B981',
     gold: '#FACC15',
@@ -28,19 +27,19 @@
   }
 
   function computeLayout(safeTop) {
-    const top = Math.max(32, Math.round(safeTop || 12));
+    const top = Math.max(48, Math.round(safeTop || 12));
     const hudY = top;
-    const turnBarY = top + 58;
-    const railY = top + 90;
+    const turnBarY = top + 70;
+    const railY = top + 110;
     const boardX = 18;
-    const boardY = top + 144;
+    const boardY = top + 172;
     const boardSize = 354;
     const pad = 9;
     const cellSize = 48; // 7 * 48 + 18 = 354
     const gridX = boardX + pad;
     const gridY = boardY + pad;
-    const statusY = boardY + boardSize + 10;
-    const toolbarY = statusY + 34;
+    const statusY = boardY + boardSize + 16;
+    const toolbarY = statusY + 46;
 
     return {
       top: top,
@@ -343,201 +342,235 @@
     ctx.restore();
   }
 
-  function drawBackground(ctx, time, bgDiscs) {
-    const grad = ctx.createLinearGradient(0, 0, 0, 844);
-    grad.addColorStop(0, THEME.bgTop);
-    grad.addColorStop(0.55, THEME.bg);
-    grad.addColorStop(1, '#050914');
+  function label(ctx, str, x, y, size, color, align, weight) {
+    ctx.fillStyle = color;
+    ctx.textAlign = align || 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = (weight || 700) + ' ' + size + 'px "PingFang SC", "Microsoft YaHei", Arial, sans-serif';
+    ctx.fillText(str, x, y);
+  }
+
+  function star(ctx, x, y, r, color) {
+    ctx.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI) / 4;
+      const d = i % 2 ? r * 0.3 : r;
+      ctx.lineTo(x + d * Math.cos(a), y + d * Math.sin(a));
+    }
+    ctx.fillStyle = color;
+    ctx.fill();
+  }
+
+  function drawBackground(ctx, time) {
+    const grad = ctx.createRadialGradient(195, 190, 10, 195, 190, 570);
+    grad.addColorStop(0, '#5938A9');
+    grad.addColorStop(0.48, '#221C5D');
+    grad.addColorStop(1, THEME.bg);
     ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, 390, 844);
-
-    // Subtle radial top aura
-    const aura = ctx.createRadialGradient(195, 130, 15, 195, 130, 260);
-    aura.addColorStop(0, 'rgba(56, 189, 248, 0.12)');
-    aura.addColorStop(0.6, 'rgba(139, 92, 246, 0.05)');
-    aura.addColorStop(1, 'rgba(8, 13, 27, 0)');
-    ctx.fillStyle = aura;
-    ctx.fillRect(0, 0, 390, 420);
-
-    if (bgDiscs && bgDiscs.length) {
-      for (let i = 0; i < bgDiscs.length; i++) {
-        const b = bgDiscs[i];
-        const bob = Math.sin(time * 1.1 + b.phase) * 8;
-        drawDisc(ctx, b.x, b.y + bob, b.r, b.disc, { alpha: 0.13 });
+    ctx.fillRect(-240, -240, 870, 1324);
+    for (let i = 1; i < 125; i++) {
+      const x = ((137 * i + i * i) % 540) - 75;
+      const y = (i * 193) % 844;
+      const size = 1.5 + Math.sin(i + time * 2);
+      if (i % 6 === 0) star(ctx, x, y, size * 2.7, '#C7C4FF');
+      else {
+        ctx.fillStyle = '#FFFFFF8C';
+        ctx.fillRect(x, y, size, size);
       }
     }
   }
 
-  function renderHome(ctx, state, safeTop) {
-    const hitAreas = state.hitAreas;
-    const t = state.time;
-    const top = Math.max(24, Math.round(safeTop || 12));
-
-    drawBackground(ctx, t, state.bgDiscs);
-
-    // Top small utility row (Rules & Audio)
-    drawButton(ctx, hitAreas, {
-      id: 'home_rules',
-      x: 18,
-      y: top + 2,
-      w: 94,
-      h: 34,
-      radius: 17,
-      fill: 'rgba(30, 44, 73, 0.88)',
-      stroke: 'rgba(56, 189, 248, 0.4)',
-      label: '❓ 规则图解',
-      fontSize: 12
-    });
-
-    drawButton(ctx, hitAreas, {
-      id: 'toggle_sound',
-      x: 288,
-      y: top + 2,
-      w: 84,
-      h: 34,
-      radius: 17,
-      fill: 'rgba(30, 44, 73, 0.88)',
-      stroke: THEME.border,
-      label: state.soundEnabled ? '🔊 音效开' : '🔇 静音',
-      fontSize: 12
-    });
-
-    // Iconic Hero Emblem: animated mini chain cluster (3 Coral, 7 Violet, Cracked Stone)
-    const emblemY = top + 106;
-    const pulse = 0.5 + 0.5 * Math.sin(t * 3.4);
-
-    // Connecting glowing energy arc
+  function drawOrbit(ctx, t, front) {
     ctx.save();
-    ctx.strokeStyle = 'rgba(56, 189, 248, ' + (0.35 + pulse * 0.35) + ')';
-    ctx.lineWidth = 3;
+    ctx.rotate(-0.26);
+    ctx.scale(1, 0.31);
     ctx.beginPath();
-    ctx.moveTo(135, emblemY + 6);
-    ctx.lineTo(195, emblemY - 8);
-    ctx.lineTo(255, emblemY + 6);
+    ctx.arc(0, 0, 131, front ? 0 : Math.PI, front ? Math.PI : Math.PI * 2);
+    ctx.lineWidth = 12;
+    ctx.strokeStyle = front ? '#F5AD43' : '#E99B57';
+    ctx.stroke();
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = '#FFF4A2';
     ctx.stroke();
     ctx.restore();
+    const a = (t * 0.85) % (2 * Math.PI);
+    if (a < Math.PI === front) {
+      const x = 131 * Math.cos(a),
+        y = 41 * Math.sin(a);
+      star(ctx, x * 0.966 + y * 0.257, y * 0.966 - x * 0.257, 12, '#FFFFFF');
+    }
+  }
 
-    drawDisc(ctx, 134, emblemY + 6, 24, { state: 'num', val: 3 }, { glow: true, oy: Math.sin(t * 2.6) * 3 });
-    drawDisc(ctx, 256, emblemY + 6, 24, { state: 'stone1', val: 0 }, { oy: Math.sin(t * 2.6 + 2) * 3 });
-    drawDisc(ctx, 195, emblemY - 8, 30, { state: 'num', val: 7 }, { glow: true, oy: Math.sin(t * 2.6 + 1) * 3.5 });
+  function drawPlanet(ctx, y, t) {
+    ctx.save();
+    ctx.translate(195, y + 4 * Math.sin(t * 1.95));
+    drawOrbit(ctx, t, false);
+    ctx.save();
+    ctx.rotate(0.12);
+    drawDisc(ctx, 0, 0, 68, { state: 'num', val: 7 }, { glow: true });
+    ctx.restore();
+    drawOrbit(ctx, t, true);
+    [
+      [-104, -29, 26, 4],
+      [101, -44, 23, 2],
+      [83, 35, 32, 3],
+      [-81, 48, 17, 1]
+    ].forEach(([x, y, r, v], i) => {
+      ctx.save();
+      ctx.translate(x, y + Math.sin(t * 2.4 + i * 2) * 5);
+      ctx.rotate((i % 2 ? 1 : -1) * 0.22);
+      drawDisc(ctx, 0, 0, r, { state: 'num', val: v }, { glow: true });
+      ctx.restore();
+    });
+    [
+      [-146, 15],
+      [-60, -58],
+      [58, -62],
+      [143, 4],
+      [-31, 66]
+    ].forEach(([x, y], i) => {
+      star(ctx, x, y, 8 + 3 * Math.cos(i * 3 + t * 3), i % 2 ? '#FFE58A' : '#FFFFFF');
+    });
+    ctx.restore();
+  }
 
-    // Title & Subtitle
-    ctx.fillStyle = THEME.ink;
-    ctx.font = '900 36px "PingFang SC", "Microsoft YaHei", sans-serif';
+  function drawModeSymbol(ctx, x, y, i, color) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.lineWidth = 3.2;
+    ctx.lineJoin = ctx.lineCap = 'round';
+    ctx.strokeStyle = ctx.fillStyle = color;
+    if (i === 0) {
+      for (let j = 0; j < 3; j++) {
+        ctx.beginPath();
+        ctx.moveTo(-16, -7);
+        ctx.lineTo(0, 1);
+        ctx.lineTo(16, -7);
+        if (!j) {
+          ctx.lineTo(0, -15);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.stroke();
+        ctx.translate(0, 7);
+      }
+    } else if (i === 1) {
+      ctx.beginPath();
+      ctx.moveTo(6, -16);
+      ctx.lineTo(-12, 3);
+      ctx.lineTo(-1, 3);
+      ctx.lineTo(-6, 16);
+      ctx.lineTo(13, -4);
+      ctx.lineTo(2, -4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    } else {
+      fillRoundRect(ctx, -14, -12, 28, 26, 5, null, color, 3);
+      for (const dx of [-7, 7]) fillRoundRect(ctx, dx - 2, -17, 4, 10, 2, color);
+      star(ctx, 0, 2, 9, color);
+    }
+    ctx.restore();
+  }
+
+  function renderHome(ctx, state, safeTop) {
+    const t = state.time;
+    const top = Math.max(28, safeTop + 4);
+    const y = 374 + (top - 28) * 0.58;
+    drawBackground(ctx, t);
+    drawButton(ctx, state.hitAreas, {
+      id: 'home_rules',
+      x: 20,
+      y: top,
+      w: 116,
+      h: 40,
+      radius: 20,
+      fill: '#312B67',
+      stroke: '#928AE3',
+      label: '▶  玩法演示',
+      fontSize: 14
+    });
+    drawButton(ctx, state.hitAreas, {
+      id: 'toggle_sound',
+      x: 290,
+      y: top,
+      w: 80,
+      h: 40,
+      radius: 20,
+      fill: '#312B67',
+      stroke: '#7067AB',
+      label: state.soundEnabled ? '音效开' : '静音',
+      fontSize: 14
+    });
+    drawPlanet(ctx, y - 205, t);
+    ctx.save();
+    ctx.translate(195, y - 88);
+    ctx.rotate(-0.052);
+    ctx.lineWidth = 9;
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#180F47';
+    ctx.font = '900 56px "PingFang SC", "Microsoft YaHei", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('落子成链', 195, top + 178);
+    ctx.strokeText('落子成链', 0, 4);
+    label(ctx, '落子成链', 0, 5, 56, '#F78A52', null, 900);
+    const gold = ctx.createLinearGradient(0, -22, 0, 23);
+    gold.addColorStop(0, '#FFFFF1');
+    gold.addColorStop(0.5, '#FFF5B2');
+    gold.addColorStop(1, '#FFCE53');
+    label(ctx, '落子成链', 0, 0, 56, gold, null, 900);
+    ctx.restore();
+    label(ctx, 'D R O P 7    /    C H A I N', 195, y - 35, 13, '#C9C0FF');
 
-    fillRoundRect(ctx, 114, top + 206, 162, 24, 12, 'rgba(56, 189, 248, 0.14)', 'rgba(56, 189, 248, 0.4)', 1.2);
-    ctx.fillStyle = '#7DD3FC';
-    ctx.font = '700 11px "PingFang SC", sans-serif';
-    ctx.fillText('DROP7 CHAIN · 经典数字策略', 195, top + 218);
-
-    // Mode Selection Cards
     const s = state.stats;
-    const cardY0 = top + 252;
-
-    // 1. Normal Mode (Primary)
-    const normGrad = ctx.createLinearGradient(24, cardY0, 366, cardY0 + 88);
-    normGrad.addColorStop(0, '#0284C7');
-    normGrad.addColorStop(1, '#2563EB');
-    drawButton(ctx, hitAreas, {
-      id: 'start_normal',
-      x: 24,
-      y: cardY0,
-      w: 342,
-      h: 82,
-      radius: 20,
-      fill: normGrad,
-      stroke: 'rgba(125, 211, 252, 0.65)',
-      lineWidth: 1.8,
-      glow: 'rgba(14, 165, 233, 0.42)',
-      bold: true,
-      fontSize: 20,
-      label: '▶  经典模式 · NORMAL',
-      sublabel:
-        '升行 25 → 5 步平滑进阶 · 最佳 ' +
-        formatNumber(s.bestNormal || 0) +
-        (s.bestChain ? ' · 最高 ×' + s.bestChain : ''),
-      subcolor: '#E0F2FE',
-      subSize: 11.5
-    });
-
-    // 2. Hardcore Mode
-    const hcY = cardY0 + 98;
-    const hcGrad = ctx.createLinearGradient(24, hcY, 366, hcY + 78);
-    hcGrad.addColorStop(0, '#BE123C');
-    hcGrad.addColorStop(1, '#EA580C');
-    drawButton(ctx, hitAreas, {
-      id: 'start_hardcore',
-      x: 24,
-      y: hcY,
-      w: 342,
-      h: 76,
-      radius: 18,
-      fill: hcGrad,
-      stroke: 'rgba(253, 186, 116, 0.55)',
-      lineWidth: 1.5,
-      glow: 'rgba(244, 63, 94, 0.3)',
-      bold: true,
-      fontSize: 18,
-      label: '🔥  极速硬核 · HARDCORE',
-      sublabel: '每 5 步必升一行灰石 · 硬核最佳 ' + formatNumber(s.bestHardcore || 0),
-      subcolor: '#FFEDD5',
-      subSize: 11.5
-    });
-
-    // 3. Daily Seed Mode
-    const dailyY = hcY + 92;
-    const dailyRec = s.dailyScores && s.dailyScores[state.todayKey];
-    const dailyGrad = ctx.createLinearGradient(24, dailyY, 366, dailyY + 78);
-    dailyGrad.addColorStop(0, '#5B21B6');
-    dailyGrad.addColorStop(1, '#9333EA');
-    drawButton(ctx, hitAreas, {
-      id: 'start_daily',
-      x: 24,
-      y: dailyY,
-      w: 342,
-      h: 76,
-      radius: 18,
-      fill: dailyGrad,
-      stroke: 'rgba(250, 204, 21, 0.65)',
-      lineWidth: 1.6,
-      glow: 'rgba(139, 92, 246, 0.34)',
-      bold: true,
-      fontSize: 17.5,
-      label: '📅  每日同种子 · ' + state.todayKey,
-      sublabel: dailyRec
-        ? '今日战绩 ' + formatNumber(dailyRec.score) + ' 分 · 最高 ×' + dailyRec.maxChain + '（点击再战）'
-        : '全球同开局同落子序列 · 比拼最高分与连击！',
-      subcolor: '#FEF08A',
-      subSize: 11.2
-    });
-
-    // Bottom Career Stats Card
-    const statsY = dailyY + 96;
-    fillRoundRect(ctx, 24, statsY, 342, 74, 16, 'rgba(20, 31, 54, 0.82)', THEME.border, 1.2);
-    const cols = [
-      { label: '历史最高分', val: formatNumber(Math.max(s.bestNormal || 0, s.bestHardcore || 0)), color: '#FACC15' },
-      { label: '巅峰连击', val: '×' + (s.bestChain || 0), color: '#38BDF8' },
-      { label: '全清棋盘', val: (s.totalFullClears || 0) + ' 次', color: '#34D399' }
+    const today = s.dailyScores && s.dailyScores[state.todayKey];
+    const cards = [
+      ['normal', '经典模式', '每 25 步升行，逐渐加速', s.bestNormal, '#70F9F5', '#41BEF5', '#113461'],
+      ['hardcore', '极速硬核', '每 5 步升一行灰石', s.bestHardcore, '#FFB28C', '#FF718B', '#551E46'],
+      [
+        'daily',
+        '每日挑战',
+        state.todayKey + '   ·   同一开局',
+        today && today.score,
+        '#DFBCFF',
+        '#A48BFF',
+        '#361A66'
+      ]
     ];
-    for (let i = 0; i < 3; i++) {
-      const cx = 24 + 57 + i * 114;
-      ctx.fillStyle = cols[i].color;
-      ctx.font = '800 18px "PingFang SC", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(cols[i].val, cx, statsY + 29);
-      ctx.fillStyle = THEME.inkSub;
-      ctx.font = '600 11px "PingFang SC", sans-serif';
-      ctx.fillText(cols[i].label, cx, statsY + 53);
-    }
-
-    // Subtle footer rule teaser
-    ctx.fillStyle = 'rgba(148, 163, 184, 0.65)';
-    ctx.font = '600 11px "PingFang SC", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('数字 = 横向或纵向连续球数即爆裂 · 震裂灰石引爆超级连击', 195, statsY + 96);
+    cards.forEach(([id, title, desc, best, a, b, ink], i) => {
+      const cy = y + i * 95;
+      const grad = ctx.createLinearGradient(22, cy, 368, cy + 65);
+      grad.addColorStop(0, a);
+      grad.addColorStop(1, b);
+      fillRoundRect(ctx, 22, cy + 5, 346, 80, 21, ink);
+      fillRoundRect(ctx, 22, cy, 346, 80, 21, grad, '#FFFFFF91', 1.6);
+      fillRoundRect(ctx, 36, cy + 15, 50, 50, 16, 'rgba(255,255,255,.35)');
+      drawModeSymbol(ctx, 61, cy + 40, i, ink);
+      label(ctx, title, 100, cy + 27, 21, ink, 'left', 900);
+      label(ctx, desc, 100, cy + 55, 12, ink, 'left', 600);
+      label(ctx, (i === 2 ? '今日 ' : '最佳 ') + formatNumber(best), 312, cy + 28, 12, ink, 'right');
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 3.5;
+      ctx.lineJoin = ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(336, cy + 33);
+      ctx.lineTo(343, cy + 40);
+      ctx.lineTo(336, cy + 47);
+      ctx.stroke();
+      registerHit(state.hitAreas, 'start_' + id, 22, cy, 346, 80);
+    });
+    const statsY = y + 306;
+    fillRoundRect(ctx, 22, statsY, 346, 77, 21, '#211D48', '#464275', 1);
+    const values = [
+      formatNumber(Math.max(s.bestNormal || 0, s.bestHardcore || 0)),
+      '×' + (s.bestChain || 0),
+      s.totalFullClears || 0
+    ];
+    ['历史最高分', '巅峰连击', '全清次数'].forEach((title, i) => {
+      label(ctx, values[i], 80 + 115 * i, statsY + 25, 21, ['#FFE083', '#70F9F5', '#FFAACB'][i]);
+      label(ctx, title, 80 + 115 * i, statsY + 53, 12, THEME.inkSub);
+      if (i) ctx.fillRect(22 + 115 * i, statsY + 28, 1, 21);
+    });
   }
 
   function renderTurnBar(ctx, layout, eng, time) {
@@ -619,10 +652,10 @@
       w: 34,
       h: 34,
       radius: 10,
-      fill: 'rgba(30, 44, 73, 0.9)',
+      fill: '#373164',
       stroke: THEME.border,
-      label: '⌂',
-      fontSize: 16
+      label: '返回',
+      fontSize: 12
     });
     drawButton(ctx, hitAreas, {
       id: 'btn_rules',
@@ -631,7 +664,7 @@
       w: 34,
       h: 34,
       radius: 10,
-      fill: 'rgba(30, 44, 73, 0.9)',
+      fill: '#373164',
       stroke: 'rgba(56, 189, 248, 0.45)',
       label: '?',
       bold: true,
@@ -645,7 +678,7 @@
       w: 34,
       h: 34,
       radius: 10,
-      fill: 'rgba(30, 44, 73, 0.9)',
+      fill: '#373164',
       stroke: THEME.border,
       label: state.soundEnabled ? '🔊' : '🔇',
       fontSize: 14
@@ -657,7 +690,7 @@
     ctx.font = '900 26px "PingFang SC", "Helvetica Neue", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(formatNumber(scoreVal), 212, y + 18);
+    ctx.fillText(formatNumber(scoreVal), 212, y + 18, 146);
 
     const bestForMode =
       eng.mode === 'hardcore'
@@ -667,9 +700,9 @@
         : Math.max(eng.score, state.stats.bestNormal || 0);
 
     ctx.fillStyle = THEME.inkSub;
-    ctx.font = '600 10.5px "PingFang SC", sans-serif';
+    ctx.font = '600 12px "PingFang SC", sans-serif';
     const modeLabel = eng.mode === 'hardcore' ? '硬核' : eng.mode === 'daily' ? '每日' : '经典';
-    ctx.fillText(modeLabel + ' · 最高 ' + formatNumber(bestForMode), 212, y + 40);
+    ctx.fillText(modeLabel + ' · 最高 ' + formatNumber(bestForMode), 212, y + 40, 146);
 
     // Right: NEXT disc capsule
     fillRoundRect(ctx, 294, y + 4, 78, 42, 13, 'rgba(20, 31, 54, 0.92)', THEME.border, 1.2);
@@ -777,7 +810,12 @@
       for (let c = 0; c < 7; c++) {
         const cx = layout.gridX + c * cs + 3;
         const cy = layout.gridY + r * cs + 3;
-        fillRoundRect(ctx, cx, cy, cs - 6, cs - 6, 11, THEME.cellBg);
+        const aimed = showAim && c === hoverCol && preview.valid && r < preview.landingRow;
+        fillRoundRect(ctx, cx, cy, cs - 6, cs - 6, 14, aimed ? '#423A75' : THEME.cellBg);
+        if (aimed) {
+          const phase = (t * 2 - r / 7 + 1) % 1;
+          star(ctx, cx + 21, cy + 21, 2 + 4 * phase, '#A3EAFB');
+        }
       }
     }
 
@@ -842,6 +880,7 @@
       const curY = startY + (targetPt.y - startY) * ease;
       const stretchY = 1 + (1 - prog) * 0.12;
       const stretchX = 1 - (1 - prog) * 0.08;
+      drawTrail(ctx, targetPt.x, curY, anim.disc, 28 + prog * 74);
       drawDisc(ctx, targetPt.x, curY, discR, anim.disc, {
         scaleX: stretchX,
         scaleY: stretchY,
@@ -1040,6 +1079,10 @@
       ctx.strokeStyle = rg.color;
       ctx.lineWidth = Math.max(1.2, (1 - prog) * 4.5);
       ctx.stroke();
+      for (let j = 0; j < 6; j++) {
+        const a = j * Math.PI / 3 + prog;
+        star(ctx, rg.x + rad * Math.cos(a), rg.y + rad * Math.sin(a), 7 * (1-prog), '#FFFACF');
+      }
       ctx.restore();
     }
 
@@ -1157,14 +1200,14 @@
       w: btnW,
       h: 62,
       radius: 15,
-      fill: p.bombMode ? 'rgba(234, 179, 8, 0.28)' : 'rgba(22, 34, 58, 0.94)',
+      fill: p.bombMode ? 'rgba(234, 179, 8, 0.28)' : '#2C2856',
       stroke: p.bombMode ? '#FACC15' : 'rgba(249, 115, 22, 0.45)',
       lineWidth: p.bombMode ? 2 : 1.3,
       bold: true,
       fontSize: 13.5,
       label: '💣 炸球',
       sublabel: p.bombMode ? '选择目标' : p.freeBombs > 0 ? '免费 ×' + p.freeBombs : '视频解锁',
-      subcolor: p.bombMode ? '#FEF08A' : p.freeBombs > 0 ? '#FDBA74' : '#94A3B8',
+      subcolor: p.bombMode ? '#FEF08A' : p.freeBombs > 0 ? '#FDBA74' : '#BBB9E1',
       subSize: 10
     });
 
@@ -1176,7 +1219,7 @@
       w: btnW,
       h: 62,
       radius: 15,
-      fill: 'rgba(22, 34, 58, 0.94)',
+      fill: '#2C2856',
       stroke: canUndo ? 'rgba(56, 189, 248, 0.45)' : 'rgba(148, 163, 184, 0.18)',
       lineWidth: 1.3,
       bold: true,
@@ -1184,7 +1227,7 @@
       color: canUndo ? THEME.ink : 'rgba(148, 163, 184, 0.48)',
       label: '↩ 悔棋',
       sublabel: !canUndo ? '暂无上步' : p.freeUndos > 0 ? '免费 ×' + p.freeUndos : '视频解锁',
-      subcolor: !canUndo ? 'rgba(148, 163, 184, 0.4)' : p.freeUndos > 0 ? '#7DD3FC' : '#94A3B8',
+      subcolor: !canUndo ? 'rgba(148, 163, 184, 0.4)' : p.freeUndos > 0 ? '#7DD3FC' : '#BBB9E1',
       subSize: 10
     });
 
@@ -1195,7 +1238,7 @@
       w: btnW,
       h: 62,
       radius: 15,
-      fill: 'rgba(22, 34, 58, 0.94)',
+      fill: '#2C2856',
       stroke: 'rgba(16, 185, 129, 0.45)',
       lineWidth: 1.3,
       bold: true,
@@ -1213,7 +1256,7 @@
       w: btnW,
       h: 62,
       radius: 15,
-      fill: 'rgba(22, 34, 58, 0.94)',
+      fill: '#2C2856',
       stroke: THEME.border,
       lineWidth: 1.3,
       bold: true,
@@ -1226,163 +1269,111 @@
 
     // Subtle control hint below toolbar if space permits
     if (ty + 84 < 832) {
-      ctx.fillStyle = 'rgba(148, 163, 184, 0.5)';
-      ctx.font = '600 10.5px "PingFang SC", sans-serif';
+      ctx.fillStyle = '#C4BDE7';
+      ctx.font = '600 12px "PingFang SC", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('点击或左右滑动选列，松手落子 · 键盘支持 ←/→/1-7/空格', 195, ty + 82);
+      ctx.fillText('左右滑动选列，松手落子', 195, ty + 82);
     }
   }
 
-  function renderRulesModal(ctx, state, safeTop) {
-    const hitAreas = state.hitAreas;
-    const t = state.time;
-    const pulse = 0.5 + 0.5 * Math.sin(t * 5.2);
+  function drawTrail(ctx, x, y, disc, length) {
+    const color = Engine.DISC_PALETTE[disc.val].light;
+    const trail = ctx.createLinearGradient(x, y - length, x, y);
+    trail.addColorStop(0, 'rgba(255,255,255,0)');
+    trail.addColorStop(1, color);
+    fillRoundRect(ctx, x - 14, y - length, 28, length, 14, trail);
+    star(ctx, x - 13, y - length * 0.62, 5, color);
+    star(ctx, x + 13, y - length * 0.87, 4, '#FFFFFF');
+  }
 
-    // Dim backdrop
-    ctx.fillStyle = 'rgba(4, 8, 18, 0.8)';
-    ctx.fillRect(0, 0, 390, 844);
-
-    const cardW = 354;
-    const cardH = 602;
-    const cardX = 18;
-    const cardY = Math.max(Math.round((safeTop || 12) + 8), Math.round((844 - cardH) * 0.5));
-
-    fillRoundRect(ctx, cardX, cardY, cardW, cardH, 24, '#0F182C', 'rgba(56, 189, 248, 0.45)', 1.8);
-
-    // Header
-    ctx.fillStyle = THEME.ink;
-    ctx.font = '900 20px "PingFang SC", "Microsoft YaHei", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('⚡ 3 秒上手 · 落子成链规则', 195, cardY + 32);
-
-    // ---- Rule Card 1: Horizontal run of 3 ----
-    const r1Y = cardY + 58;
-    fillRoundRect(ctx, cardX + 14, r1Y, cardW - 28, 134, 16, 'rgba(22, 34, 58, 0.92)', 'rgba(244, 63, 94, 0.35)', 1.2);
-
-    // Mini illustration: [stone2] [3 Coral (burst!)] [5 Orange]
-    const rowY = r1Y + 42;
-    fillRoundRect(ctx, 118, rowY - 22, 154, 44, 22, 'rgba(244, 63, 94, ' + (0.14 + pulse * 0.14) + ')', 'rgba(251, 113, 133, 0.55)', 1.2);
-    drawDisc(ctx, 146, rowY, 18, { state: 'stone2', val: 0 });
-    drawDisc(ctx, 195, rowY, 18, { state: 'num', val: 3 }, {
-      glow: true,
-      scaleX: 1 + pulse * 0.12,
-      scaleY: 1 + pulse * 0.12,
-      flashWhite: pulse * 0.25
+  // A column of stone, 3 and 2 produces three successive matches.
+  function renderRulesModal(ctx, state) {
+    const t = state.demoTime % 9;
+    const step = t < 2.7 ? 0 : t < 4.7 ? 1 : t < 6.7 ? 2 : 3;
+    const titles = ['松手，把 2 落在 3 上方', '3 消除，灰石裂开', '2 再消除，灰石变成 1', '三连消，全清棋盘！'];
+    const tips = [
+      '连成一列共 3 颗，灰石也算一颗',
+      '上方的 2 落下，刚好剩 2 颗',
+      '最后只剩 1 颗，数字 1 也能消除',
+      '全清额外奖励 70,000 分'
+    ];
+    ctx.fillStyle = 'rgba(9,5,33,.83)';
+    ctx.fillRect(-240, -240, 870, 1324);
+    fillRoundRect(ctx, 18, 108, 354, 614, 27, '#211E4B', '#9384EE', 2);
+    label(ctx, '连锁演示', 195, 150, 25, '#FFFFFF', null, 900);
+    label(ctx, '数字等于横向或纵向连续球数时消除', 195, 186, 14, THEME.inkSub);
+    fillRoundRect(ctx, 52, 213, 286, 246, 18, THEME.boardBg);
+    for (let i = 0; i < 20; i++) {
+      const x = 87 + (i % 5) * 54;
+      const y = 247 + Math.floor(i / 5) * 59;
+      fillRoundRect(ctx, x - 24, y - 25, 48, 50, 14, i % 5 === 2 ? '#443B79' : THEME.cellBg);
+    }
+    if (step < 3) {
+      drawDisc(ctx, 195, 424, 23, { state: ['stone2', 'stone1', 'num'][step], val: 1 }, { glow: true });
+      if (step === 0) drawDisc(ctx, 195, 365, 23, { state: 'num', val: 3 });
+      if (step < 2) {
+        const p = Math.min(1, Math.max(0, (step ? t - 2.85 : t - 0.65) * 1.55));
+        const y = (step ? 306 : 247) + 59 * p * p;
+        const x = 195 - 54 * Math.max(0, 1 - t * 1.8);
+        const disc = { state: 'num', val: 2 };
+        if (p > 0 && p < 1) drawTrail(ctx, x, y, disc, 45);
+        drawDisc(ctx, x, y, 23, disc, { glow: true });
+      }
+    } else {
+      label(ctx, '×3', 195, 314, 58, '#FFF1A3', null, 900);
+      label(ctx, '+70,000', 195, 375, 26, '#6CF9E1');
+    }
+    const burst = (t - (0.7 + step * 2)) / 0.68;
+    if (step && burst < 1) {
+      for (let i = 0; i < 12; i++) {
+        const a = (i * Math.PI) / 6;
+        const r = 28 + burst * 66;
+        star(
+          ctx,
+          195 + Math.cos(a) * r,
+          (step === 3 ? 424 : 365) + Math.sin(a) * r,
+          9 * (1 - burst),
+          i % 2 ? '#FFED83' : '#FFFFFF'
+        );
+      }
+    }
+    label(ctx, titles[step], 195, 494, 19, '#7AF0FC');
+    label(ctx, tips[step], 195, 526, 14, '#FFFFFF');
+    label(ctx, '步数用完会升一行灰石，溢出棋盘即结束', 195, 562, 13, THEME.inkSub);
+    fillRoundRect(ctx, 44, 602, 302, 5, 3, '#484374');
+    fillRoundRect(ctx, 44, 602, (302 * t) / 9, 5, 3, '#7AF0FC');
+    drawButton(ctx, state.hitAreas, {
+      id: 'pause_rules',
+      x: 42,
+      y: 637,
+      w: 68,
+      h: 55,
+      radius: 16,
+      fill: '#3C346F',
+      label: state.demoPaused ? '继续' : '暂停'
     });
-    drawDisc(ctx, 244, rowY, 18, { state: 'num', val: 5 });
-
-    // Burst ring around 3
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(195, rowY, 21 + pulse * 6, 0, Math.PI * 2);
-    ctx.strokeStyle = 'rgba(253, 224, 71, ' + (0.85 - pulse * 0.5) + ')';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-    ctx.restore();
-
-    // Bracket label
-    ctx.fillStyle = '#FDA4AF';
-    ctx.font = '700 10.5px "PingFang SC", sans-serif';
-    ctx.fillText('←  横连 3 颗（灰石也算！）  →', 195, r1Y + 76);
-
-    ctx.fillStyle = THEME.ink;
-    ctx.font = '800 13px "PingFang SC", sans-serif';
-    ctx.fillText('1. 横着连成 3 颗 → 中间的 3 立刻爆裂！', 195, r1Y + 106);
-
-    // ---- Rule Card 2: Vertical run of 4 ----
-    const r2Y = r1Y + 146;
-    fillRoundRect(ctx, cardX + 14, r2Y, cardW - 28, 150, 16, 'rgba(22, 34, 58, 0.92)', 'rgba(14, 165, 233, 0.35)', 1.2);
-
-    // Mini vertical stack of 4 on left side
-    const colX = 86;
-    const stackTop = r2Y + 28;
-    const gapV = 30;
-    fillRoundRect(ctx, colX - 18, stackTop - 16, 36, 124, 18, 'rgba(14, 165, 233, ' + (0.14 + pulse * 0.14) + ')', 'rgba(125, 211, 252, 0.55)', 1.2);
-    drawDisc(ctx, colX, stackTop, 13.5, { state: 'num', val: 2 });
-    drawDisc(ctx, colX, stackTop + gapV, 13.5, { state: 'num', val: 4 }, {
-      glow: true,
-      scaleX: 1 + pulse * 0.14,
-      scaleY: 1 + pulse * 0.14,
-      flashWhite: pulse * 0.25
+    drawButton(ctx, state.hitAreas, {
+      id: 'replay_rules',
+      x: 119,
+      y: 637,
+      w: 68,
+      h: 55,
+      radius: 16,
+      fill: '#3C346F',
+      label: '重播'
     });
-    drawDisc(ctx, colX, stackTop + gapV * 2, 13.5, { state: 'num', val: 6 });
-    drawDisc(ctx, colX, stackTop + gapV * 3, 13.5, { state: 'stone2', val: 0 });
-
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(colX, stackTop + gapV, 16 + pulse * 5, 0, Math.PI * 2);
-    ctx.strokeStyle = 'rgba(125, 211, 252, ' + (0.85 - pulse * 0.45) + ')';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-    ctx.restore();
-
-    // Right side text for Rule 2
-    ctx.textAlign = 'left';
-    ctx.fillStyle = '#7DD3FC';
-    ctx.font = '800 12px "PingFang SC", sans-serif';
-    ctx.fillText('↕ 竖叠 4 颗', 124, r2Y + 42);
-    ctx.fillStyle = THEME.ink;
-    ctx.font = '800 13.5px "PingFang SC", sans-serif';
-    ctx.fillText('2. 竖着叠成 4 颗 →', 124, r2Y + 72);
-    ctx.fillText('里面的 4 立刻爆裂！', 124, r2Y + 94);
-    ctx.fillStyle = THEME.inkSub;
-    ctx.font = '600 11px "PingFang SC", sans-serif';
-    ctx.fillText('规律：数字 = 横/竖连续颗数就爆！', 124, r2Y + 122);
-
-    // ---- Rule Card 3: Stone cracking & Chain Reactions ----
-    const r3Y = r2Y + 162;
-    fillRoundRect(ctx, cardX + 14, r3Y, cardW - 28, 148, 16, 'rgba(22, 34, 58, 0.92)', 'rgba(250, 204, 21, 0.38)', 1.2);
-
-    const sY = r3Y + 46;
-    drawDisc(ctx, 84, sY, 17, { state: 'stone2', val: 0 });
-    ctx.fillStyle = '#FACC15';
-    ctx.font = '900 16px "PingFang SC", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('⚡→', 124, sY + 1);
-    drawDisc(ctx, 166, sY, 17, { state: 'stone1', val: 0 });
-    ctx.fillStyle = '#FACC15';
-    ctx.fillText('⚡→', 206, sY + 1);
-    drawDisc(ctx, 248, sY, 17, { state: 'num', val: 2 }, {
-      glow: true,
-      scaleX: 1 + pulse * 0.1,
-      scaleY: 1 + pulse * 0.1
-    });
-
-    // Multiplier badges
-    fillRoundRect(ctx, 282, sY - 14, 62, 28, 14, 'rgba(250, 204, 21, 0.18)', 'rgba(250, 204, 21, 0.65)', 1.2);
-    ctx.fillStyle = '#FEF08A';
-    ctx.font = '900 12px "PingFang SC", sans-serif';
-    ctx.fillText('×2 ×3 ×4!', 313, sY + 1);
-
-    ctx.fillStyle = THEME.ink;
-    ctx.font = '800 13px "PingFang SC", sans-serif';
-    ctx.fillText('3. 爆裂震裂旁边灰石头（裂 2 次现出数字）', 195, r3Y + 96);
-    ctx.fillStyle = '#FDE047';
-    ctx.font = '700 11.5px "PingFang SC", sans-serif';
-    ctx.fillText('触发重力连锁暴分 · 全屏清空狂奖 +70,000！', 195, r3Y + 122);
-
-    // Bottom tip + CTA button
-    ctx.fillStyle = THEME.inkSub;
-    ctx.font = '600 11px "PingFang SC", sans-serif';
-    ctx.fillText('倒数圆点归零后底部升起一行灰石，顶出棋盘即结束', 195, cardY + cardH - 72);
-
-    const ctaGrad = ctx.createLinearGradient(cardX + 24, 0, cardX + cardW - 24, 0);
-    ctaGrad.addColorStop(0, '#0EA5E9');
-    ctaGrad.addColorStop(1, '#6366F1');
-    drawButton(ctx, hitAreas, {
+    drawButton(ctx, state.hitAreas, {
       id: 'modal_close_rules',
-      x: cardX + 24,
-      y: cardY + cardH - 56,
-      w: cardW - 48,
-      h: 44,
-      radius: 14,
-      fill: ctaGrad,
-      stroke: 'rgba(125, 211, 252, 0.7)',
-      glow: 'rgba(14, 165, 233, 0.45)',
-      bold: true,
-      fontSize: 15,
-      label: '明白了，开始落子！'
+      x: 196,
+      y: 637,
+      w: 152,
+      h: 55,
+      radius: 16,
+      fill: '#74EFE2',
+      color: '#211C53',
+      label: state.screen === 'home' ? '返回首页' : '继续落子',
+      fontSize: 17,
+      bold: true
     });
   }
 
@@ -1392,7 +1383,7 @@
     const eng = p.engine;
 
     ctx.fillStyle = 'rgba(4, 8, 18, 0.82)';
-    ctx.fillRect(0, 0, 390, 844);
+    ctx.fillRect(-240, -240, 870, 1324);
 
     const canRevive = eng.revivesUsed < 1;
     const cardW = 342;
@@ -1420,7 +1411,7 @@
     ctx.fillText(modeTag, 195, cardY + 64);
 
     // Score hero box
-    fillRoundRect(ctx, cardX + 20, cardY + 84, cardW - 40, 128, 18, 'rgba(22, 34, 58, 0.94)', THEME.border, 1.2);
+    fillRoundRect(ctx, cardX + 20, cardY + 84, cardW - 40, 128, 18, '#2C2856', THEME.border, 1.2);
     ctx.fillStyle = '#FACC15';
     ctx.font = '900 36px "PingFang SC", "Helvetica Neue", sans-serif';
     ctx.fillText(formatNumber(eng.score), 195, cardY + 126);
@@ -1551,13 +1542,14 @@
     } else if (state.screen === 'play' && state.play) {
       const layout = computeLayout(safeTop);
       state.play.layout = layout;
-      drawBackground(ctx, state.time, null);
+      drawBackground(ctx, state.time);
       renderPlayHud(ctx, layout, state, state.play.engine);
       renderTurnBar(ctx, layout, state.play.engine, state.time);
       renderBoard(ctx, layout, state);
       renderPlayFooter(ctx, layout, state);
     }
 
+    if (state.modal) state.hitAreas.length = 0;
     if (state.modal === 'rules') {
       renderRulesModal(ctx, state, safeTop);
     } else if (state.modal === 'gameover') {

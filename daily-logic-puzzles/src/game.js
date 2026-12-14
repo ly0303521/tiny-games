@@ -34,6 +34,9 @@
       soundEnabled: audio.isEnabled(),
       stats: savedStats,
       time: 0,
+      demoTime: 0,
+      demoMode: null,
+      demoPaused: false,
       shakeTimer: 0,
       toastMsg: '',
       toastTimer: 0,
@@ -140,7 +143,7 @@
       if (!state.stats.seenRules.queens) {
         state.stats.seenRules.queens = true;
         persistStats();
-        state.modal = 'rules';
+        openDemo(state.screen);
       } else {
         state.modal = null;
       }
@@ -291,7 +294,7 @@
       if (!state.stats.seenRules.zip) {
         state.stats.seenRules.zip = true;
         persistStats();
-        state.modal = 'rules';
+        openDemo(state.screen);
       } else {
         state.modal = null;
       }
@@ -448,7 +451,7 @@
       if (!state.stats.seenRules.tango) {
         state.stats.seenRules.tango = true;
         persistStats();
-        state.modal = 'rules';
+        openDemo(state.screen);
       } else {
         state.modal = null;
       }
@@ -577,20 +580,44 @@
       return { r: r, c: c, idx: r * n + c };
     }
 
+    function openDemo(mode) {
+      state.demoTime = 0;
+      state.demoPaused = false;
+      state.demoMode = mode;
+      state.modal = 'rules';
+      state.hitAreas = [];
+      state.drag.active = false;
+    }
+
     function handleButtonAction(id) {
       audio.unlock();
       if (id === 'modal_noop') return;
       audio.playTap();
 
-      if (id === 'toggle_sound') {
+      if (id === 'demo_pause') {
+        state.demoPaused = !state.demoPaused;
+      } else if (id === 'demo_replay') {
+        openDemo(state.demoMode);
+      } else if (id === 'demo_play') {
+        const mode = state.demoMode;
+        state.stats.seenRules = state.stats.seenRules || {};
+        state.stats.seenRules[mode] = true;
+        persistStats();
+        state.hitAreas = [];
+        const start = { queens: startQueens, zip: startZip, tango: startTango };
+        start[mode](true);
+      } else if (id.indexOf('demo_') === 0) {
+        openDemo(id.slice(5));
+      } else if (id === 'toggle_sound') {
         state.soundEnabled = audio.toggle();
         showToast(state.soundEnabled ? '音效已开启' : '音效已静音');
       } else if (id === 'go_home') {
         state.screen = 'home';
         state.modal = null;
       } else if (id === 'open_rules') {
-        state.modal = 'rules';
+        openDemo(state.screen);
       } else if (id === 'close_modal') {
+        state.hitAreas = [];
         state.modal = null;
       } else if (id === 'start_queens_daily') {
         startQueens(true);
@@ -772,6 +799,7 @@
 
     function update(dt) {
       state.time += dt;
+      if (state.modal === 'rules' && !state.demoPaused) state.demoTime += dt;
       if (state.shakeTimer > 0) state.shakeTimer = Math.max(0, state.shakeTimer - dt);
       if (state.toastTimer > 0) state.toastTimer = Math.max(0, state.toastTimer - dt);
 

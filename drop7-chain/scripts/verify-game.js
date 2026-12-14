@@ -199,11 +199,26 @@ console.log('\n=== 4. Verifying Headless Game Controller + Mock Canvas Renderer 
   assert(g.state.hitAreas.some(function (h) { return h.id === 'start_hardcore'; }), 'Missing start_hardcore button');
   assert(g.state.hitAreas.some(function (h) { return h.id === 'start_daily'; }), 'Missing start_daily button');
 
-  // Tap Hardcore mode button -> auto-opens visual 3-second rules modal on first play!
+  // Tap Hardcore mode button -> auto-opens animated tutorial on first play!
   const hcBtn = g.state.hitAreas.find(function (h) { return h.id === 'start_hardcore'; });
   handlers.onTap(hcBtn.x + 12, hcBtn.y + 12);
   loopCb(0.016);
   assert(g.state.screen === 'play' && g.state.modal === 'rules', 'First play should auto-open rules modal');
+  function tapDemo(id) {
+    const hit = g.state.hitAreas.find(h => h.id === id);
+    assert(hit, 'Missing demo control ' + id);
+    handlers.onTap(hit.x + hit.w / 2, hit.y + hit.h / 2);
+    loopCb(0.016);
+  }
+  tapDemo('pause_rules');
+  const demoTime = g.state.demoTime;
+  loopCb(2);
+  assert(g.state.demoPaused && g.state.demoTime === demoTime, 'Paused tutorial should freeze');
+  tapDemo('replay_rules');
+  assert(!g.state.demoPaused && g.state.demoTime < 0.05, 'Replay should restart tutorial');
+  const beforeDemo = JSON.stringify(g.state.play.engine);
+  for (let i = 0; i < 10; i++) loopCb(1);
+  assert(JSON.stringify(g.state.play.engine) === beforeDemo, 'Demo should leave the round unchanged');
 
   // Dismiss rules modal via CTA hitArea
   const closeRulesBtn = g.state.hitAreas.find(function (h) { return h.id === 'modal_close_rules'; });

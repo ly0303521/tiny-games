@@ -83,7 +83,7 @@ for (var g = 0; g < GAMES.length; g++) {
     continue;
   }
   var n = 0;
-  if (id === 'arrow-escape-pop') versionScripts(srcGame);
+  if (['arrow-escape-pop', 'daily-logic-puzzles', 'drop7-chain'].indexOf(id) !== -1) versionScripts(srcGame);
   n += copyDir(path.join(srcGame, 'web'), path.join(dstGame, 'web'), null);
   n += copyDir(path.join(srcGame, 'src'), path.join(dstGame, 'src'), onlyJs);
   var bytes = 0;

@@ -1,5 +1,6 @@
 // Rich 2D Canvas renderer: height-driven dynamic sky, living kawaii blocks, crane, sky balloons, particles & postcard capture
 
+import { drawTitleScene, drawPeaks } from './island.js';
 import { MATERIALS, createMatterBodyFromSpec } from './blocks.js';
 import { WORLD_WIDTH, GROUND_Y, BASE_TOP_Y, BASE_WIDTH, PIXELS_PER_METER } from './physics.js';
 
@@ -82,9 +83,21 @@ export class GameRenderer {
     ctx.save();
     ctx.scale(this.dpr * this.scale, this.dpr * this.scale);
 
+    if (state.phase === 'TITLE') {
+      drawTitleScene(ctx,this.viewW,this.viewH,timeSec);
+      ctx.restore();
+      return;
+    }
+
     // Camera calculations (with panoramic zoom-out option!)
     const camAltMeters = Math.max(0, (BASE_TOP_Y - (state.cameraY + this.viewH * 0.55)) / PIXELS_PER_METER);
-    this.drawSky(ctx, camAltMeters, timeSec, state.windForce);
+    this.drawSky(ctx, state.metrics.heightMeters, timeSec, state.windForce);
+    if (camAltMeters < 28) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(0.65,(28-camAltMeters)/10);
+      drawPeaks(ctx,this.viewW,this.viewH);
+      ctx.restore();
+    }
 
     // World transform (supports overview zoom)
     const zoom = state.cameraZoom;
@@ -99,7 +112,7 @@ export class GameRenderer {
 
     // Parallax clouds & altitude markers
     this.drawCloudsAndAtmosphere(ctx, state.cameraY, this.viewH / zoom, timeSec);
-    this.drawAltitudeRuler(ctx, state.cameraY, this.viewH / zoom, state.nextCheckpointMeters, state.bestHeightMeters);
+    if (!state.isDemo) this.drawAltitudeRuler(ctx, state.cameraY, this.viewH / zoom, state.nextCheckpointMeters, state.bestHeightMeters);
 
     // Ground meadow & pedestal
     this.drawGroundAndPedestal(ctx, state.metrics);
@@ -453,13 +466,14 @@ export class GameRenderer {
     ctx.lineWidth = 2;
     ctx.setLineDash([6, 6]);
     ctx.beginPath();
+    ctx.lineDashOffset = -timeSec * 32;
     ctx.moveTo(aimX, blockY + 14);
     ctx.lineTo(aimX, Math.min(BASE_TOP_Y, (metrics?.highestY || BASE_TOP_Y) + 40));
     ctx.stroke();
     ctx.setLineDash([]);
 
     // Crane string from cloud
-    const cloudY = craneY - 58;
+    const cloudY = craneY - (Math.abs(Math.sin(currentSpec.angle)) > 0.55 ? 91 : 68);
     ctx.strokeStyle = '#8b9ab5';
     ctx.lineWidth = 2.2;
     ctx.beginPath();
@@ -472,9 +486,11 @@ export class GameRenderer {
     ctx.strokeStyle = '#d3e2f4';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.arc(aimX, cloudY, 17, 0, Math.PI * 2);
-    ctx.arc(aimX - 16, cloudY + 4, 13, 0, Math.PI * 2);
-    ctx.arc(aimX + 16, cloudY + 4, 13, 0, Math.PI * 2);
+    ctx.moveTo(aimX-16, cloudY+17);
+    ctx.arc(aimX-16, cloudY+4, 13, Math.PI/2, Math.PI*1.52);
+    ctx.arc(aimX,cloudY,17,Math.PI*1.16,Math.PI*1.84);
+    ctx.arc(aimX+16, cloudY+4, 13, Math.PI*1.48, Math.PI/2);
+    ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
@@ -484,10 +500,23 @@ export class GameRenderer {
     ctx.arc(aimX - 5, cloudY + 1, 1.8, 0, Math.PI * 2);
     ctx.arc(aimX + 5, cloudY + 1, 1.8, 0, Math.PI * 2);
     ctx.fill();
+    ctx.strokeStyle = '#53627a';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(aimX, cloudY + 4, 3, 0.15 * Math.PI, 0.85 * Math.PI);
+    ctx.stroke();
 
     // Preview ghost of the block at aim position
-    const previewBody = createMatterBodyFromSpec(window.Matter, currentSpec, aimX, blockY);
-    previewBody.blockMeta.isPreview = true;
+    // Keep the face and its blink timing stable while the player aims.
+    if (currentSpec !== this.previewSpec) {
+      this.previewSpec = currentSpec;
+      this.previewBody = createMatterBodyFromSpec(window.Matter, currentSpec, aimX, blockY);
+      this.previewBody.blockMeta.isPreview = true;
+    }
+    const previewBody = this.previewBody;
+    window.Matter.Body.setPosition(previewBody, { x: aimX, y: blockY });
+    window.Matter.Body.setAngle(previewBody, currentSpec.angle || 0);
+    previewBody.blockMeta.isGlued = currentSpec.isGlued;
     this.drawPhysicsBlock(ctx, previewBody, timeSec, false, true);
 
     ctx.restore();
@@ -769,7 +798,14 @@ export class GameRenderer {
       ctx.fillStyle = p.color;
       ctx.translate(p.x, p.y);
       ctx.rotate(p.rot || 0);
-      if (p.shape === 'rect') {
+      if (p.shape === 'star') {
+        ctx.beginPath();
+        for (let i=0;i<8;i++) {
+          const r = i%2 ? p.size*0.32 : p.size;
+          ctx.lineTo(Math.cos(i*Math.PI/4)*r,Math.sin(i*Math.PI/4)*r);
+        }
+        ctx.fill();
+      } else if (p.shape === 'rect') {
         ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
       } else {
         ctx.beginPath();

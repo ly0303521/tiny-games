@@ -92,30 +92,33 @@
 
         <!-- Title / Start Overlay -->
         <div id="title-overlay" class="overlay-screen">
-          <div class="title-badge">微信小游戏 · H5 精致试玩版</div>
-          <h1 class="game-title">晃晃云端塔</h1>
-          <p class="game-subtitle">拼得越高、越大，得分翻倍！<br/>巧用特殊材质与救场道具，挑战重力极限</p>
-
-          <div class="feature-pills">
-            <span>🪵 11种奇趣积木</span>
-            <span>🧊 5种物理材质</span>
-            <span>🍯 4大救场道具</span>
-            <span>✨ 表情动态天空</span>
+          <div class="title-heading">
+            <h1 class="game-title">晃晃<span>云端塔</span></h1>
+            <p>叠好每一块，去云朵上看风景</p>
           </div>
-
-          <div class="best-record-card" id="title-best-card">
-            <div>最高分 <b id="title-best-score">0</b></div>
-            <div class="divider"></div>
-            <div>最高塔 <b id="title-best-height">0.0m</b></div>
-          </div>
-
-          <button id="btn-start" class="btn-start">开始造塔</button>
-
-          <div class="controls-hint">
-            <span>👆 左右拖动屏幕对准位置</span>
-            <span>↻ 按钮或 <kbd>R</kbd> 旋转 · ⬇ 按钮或 <kbd>空格</kbd> 放下</span>
+          <div class="title-actions">
+            <div class="best-record-card" id="title-best-card">
+              <div>最高分 <b id="title-best-score">0</b></div>
+              <div>最高塔 <b id="title-best-height">0.0m</b></div>
+            </div>
+            <button id="btn-start" class="btn-start">开始造塔</button>
+            <button id="btn-demo" class="demo-link">▶　玩法演示</button>
           </div>
         </div>
+
+        <section id="demo-overlay" class="hidden" aria-label="玩法演示">
+          <div class="demo-caption">
+            <p>玩法演示</p>
+            <h2 id="demo-action"></h2>
+            <div class="demo-track"><div id="demo-progress"></div></div>
+          </div>
+          <div class="demo-actions">
+            <button id="demo-replay" class="demo-link">重播</button>
+            <button id="demo-back" class="demo-link">返回</button>
+            <button id="demo-pause" class="demo-link">暂停</button>
+            <button id="demo-start" class="btn-start">开始造塔</button>
+          </div>
+        </section>
 
         <!-- Game Over Postcard Overlay -->
         <div id="gameover-overlay" class="overlay-screen hidden">

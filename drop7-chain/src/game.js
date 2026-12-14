@@ -23,21 +23,6 @@
       ? Object.assign({}, defaultStats, rawStats)
       : defaultStats;
 
-    // Ambient floating discs on Home Screen
-    const bgDiscs = [];
-    for (let i = 0; i < 11; i++) {
-      const isStone = i % 4 === 3;
-      bgDiscs.push({
-        x: 24 + ((i * 73) % 342),
-        y: 60 + ((i * 119) % 740),
-        r: 18 + (i % 3) * 6,
-        phase: i * 0.9,
-        disc: isStone
-          ? { state: i % 8 === 7 ? 'stone1' : 'stone2', val: 0 }
-          : { state: 'num', val: (i % 7) + 1 }
-      });
-    }
-
     const state = {
       screen: 'home', // 'home' | 'play'
       modal: null, // null | 'rules' | 'gameover'
@@ -48,7 +33,8 @@
       toastMsg: '',
       toastTimer: 0,
       hitAreas: [],
-      bgDiscs: bgDiscs,
+      demoTime: 0,
+      demoPaused: false,
       play: null
     };
 
@@ -230,7 +216,7 @@
 
       state.screen = 'play';
       if (!state.stats.seenRules && !opts.skipAutoRules) {
-        state.modal = 'rules';
+        openDemo();
       } else {
         state.modal = null;
       }
@@ -656,6 +642,15 @@
       return null;
     }
 
+    function openDemo() {
+      state.toastTimer = 0;
+      if (state.play) state.play.aimingOnBoard = false;
+      state.modal = 'rules';
+      state.hitAreas = [];
+      state.demoTime = 0;
+      state.demoPaused = false;
+    }
+
     function handleButtonAction(hit) {
       if (!hit) return false;
       const id = hit.id;
@@ -669,11 +664,22 @@
 
       if (id === 'home_rules' || id === 'btn_rules') {
         audio.playButton();
-        state.modal = 'rules';
+        openDemo();
+        return true;
+      }
+
+      if (id === 'replay_rules') {
+        openDemo();
+        return true;
+      }
+
+      if (id === 'pause_rules') {
+        state.demoPaused = !state.demoPaused;
         return true;
       }
 
       if (id === 'modal_close_rules') {
+        state.hitAreas = [];
         audio.playButton();
         state.modal = null;
         if (!state.stats.seenRules) {
@@ -756,14 +762,6 @@
         if (hit && handleButtonAction(hit)) {
           pointerConsumed = true;
           return;
-        }
-        if (state.modal === 'rules') {
-          state.modal = null;
-          if (!state.stats.seenRules) {
-            state.stats.seenRules = true;
-            persistStats();
-          }
-          pointerConsumed = true;
         }
         return;
       }
@@ -888,6 +886,10 @@
 
     function step(dt) {
       state.time += dt;
+      if (state.modal === 'rules') {
+        if (!state.demoPaused) state.demoTime += dt;
+        return;
+      }
       if (state.toastTimer > 0) {
         state.toastTimer = Math.max(0, state.toastTimer - dt);
       }

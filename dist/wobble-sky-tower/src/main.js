@@ -1,5 +1,6 @@
 // Main game state machine, controls, props, scoring, sky balloons, checkpoints, and UI binding
 
+import { TowerDemo } from './demo.js';
 import { sound } from './audio.js';
 import {
   SHAPES,
@@ -187,6 +188,24 @@ class WobbleSkyTowerGame {
   bindEvents() {
     window.addEventListener('resize', () => this.handleResize());
 
+    document.getElementById('btn-demo').addEventListener('click', () => {
+      this.dom.titleOverlay.classList.add('hidden');
+      this.demo = new TowerDemo();
+    });
+    document.getElementById('demo-back').addEventListener('click', () => {
+      this.demo.overlay.classList.add('hidden');
+      this.demo = null;
+      this.dom.titleOverlay.classList.remove('hidden');
+    });
+    document.getElementById('demo-replay').addEventListener('click', () => {
+      this.demo.replay();
+      document.getElementById('demo-pause').textContent = '暂停';
+    });
+    document.getElementById('demo-pause').addEventListener('click', (event) => {
+      this.demo.paused = !this.demo.paused;
+      event.currentTarget.textContent = this.demo.paused ? '继续' : '暂停';
+    });
+    document.getElementById('demo-start').addEventListener('click', () => this.startGame());
     this.dom.btnStart.addEventListener('click', () => this.startGame());
     this.dom.btnRestart.addEventListener('click', () => this.startGame());
 
@@ -247,6 +266,7 @@ class WobbleSkyTowerGame {
 
     // Keyboard shortcuts for smooth desktop testing
     window.addEventListener('keydown', (e) => {
+      if (this.demo || (this.phase === 'TITLE' && e.target.tagName === 'BUTTON')) return;
       if (this.phase === 'TITLE' && (e.code === 'Space' || e.code === 'Enter')) {
         e.preventDefault();
         this.startGame();
@@ -291,6 +311,10 @@ class WobbleSkyTowerGame {
   }
 
   startGame() {
+    if (this.demo) {
+      this.demo.overlay.classList.add('hidden');
+      this.demo = null;
+    }
     sound.ensureContext();
     sound.propUse();
 
@@ -335,6 +359,7 @@ class WobbleSkyTowerGame {
     this.dom.btnOverview.classList.remove('active');
 
     this.updateHud();
+    this.handleResize();
     this.syncCameraImmediate();
     this.showToast('✨ 左右拖动对准，点击放下开始造塔！');
   }
@@ -716,7 +741,7 @@ class WobbleSkyTowerGame {
     this.score += gained;
 
     sound.settle(this.combo);
-    this.spawnBurst(body.position.x, body.position.y, '#ffe082', 12, 'rect', 5);
+    this.spawnBurst(body.position.x, body.position.y, '#ffb72c', 14, 'star', 7);
     this.addFloatingText(
       `+${gained}`,
       body.position.x,
@@ -818,6 +843,7 @@ class WobbleSkyTowerGame {
     });
 
     this.dom.gameoverOverlay.classList.remove('hidden');
+    this.handleResize();
   }
 
   computeRankTitle(height, sizeMult, count) {
@@ -854,7 +880,7 @@ class WobbleSkyTowerGame {
       this.targetCameraZoom = 1;
       // Keep crane cleanly below top HUD (~145px down from top) and show tower below
       const desiredTop = this.craneY - 158;
-      const maxCamY = GROUND_Y + 26 - vh;
+      const maxCamY = GROUND_Y + 65 - vh;
       this.targetCameraY = Math.min(maxCamY, desiredTop);
     }
   }
@@ -1027,11 +1053,13 @@ class WobbleSkyTowerGame {
 
     const FIXED = 1000 / 60;
     while (this.accumulator >= FIXED) {
-      this.update(FIXED / 1000);
+      if (this.demo) this.demo.update();
+      else this.update(FIXED / 1000);
       this.accumulator -= FIXED;
     }
 
-    this.renderer.render(
+    if (this.demo) this.demo.render(this.renderer);
+    else this.renderer.render(
       {
         phase: this.phase,
         physics: this.physics,
