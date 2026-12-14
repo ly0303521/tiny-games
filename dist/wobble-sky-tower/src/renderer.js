@@ -1,8 +1,8 @@
 // Rich 2D Canvas renderer: height-driven dynamic sky, living kawaii blocks, crane, sky balloons, particles & postcard capture
 
-import { drawTitleScene, drawPeaks } from './island.js';
-import { MATERIALS, createMatterBodyFromSpec } from './blocks.js';
-import { WORLD_WIDTH, GROUND_Y, BASE_TOP_Y, BASE_WIDTH, PIXELS_PER_METER } from './physics.js';
+import { drawTitleScene, drawPeaks } from './island.js?v=1a82ce45f4e1';
+import { MATERIALS, createMatterBodyFromSpec } from './blocks.js?v=673960c0483a';
+import { WORLD_WIDTH, GROUND_Y, BASE_TOP_Y, BASE_WIDTH, PIXELS_PER_METER } from './physics.js?v=6d45bcd27242';
 
 // Sky color stops by altitude (in meters)
 const SKY_BIOMES = [

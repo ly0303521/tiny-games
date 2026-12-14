@@ -1,22 +1,22 @@
 // Main game state machine, controls, props, scoring, sky balloons, checkpoints, and UI binding
 
-import { TowerDemo } from './demo.js';
-import { sound } from './audio.js';
+import { TowerDemo } from './demo.js?v=d7950c0dadfb';
+import { sound } from './audio.js?v=0fe60063b55d';
 import {
   SHAPES,
   MATERIALS,
   createBlockSpec,
   getBaseScoreForSpec,
   drawSpecPreview
-} from './blocks.js';
+} from './blocks.js?v=673960c0483a';
 import {
   TowerPhysics,
   WORLD_WIDTH,
   GROUND_Y,
   BASE_TOP_Y,
   PIXELS_PER_METER
-} from './physics.js';
-import { GameRenderer } from './renderer.js';
+} from './physics.js?v=6d45bcd27242';
+import { GameRenderer } from './renderer.js?v=735009ffb623';
 
 const STORAGE_KEY = 'wobble_sky_tower_best_v1';
 const CHECKPOINT_STEP_METERS = 12;

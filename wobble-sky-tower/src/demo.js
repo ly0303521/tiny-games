@@ -1,4 +1,4 @@
-import { TowerPhysics, WORLD_WIDTH, BASE_TOP_Y } from './physics.js';
+import { TowerPhysics, WORLD_WIDTH, BASE_TOP_Y } from './physics.js?v=6d45bcd27242';
 
 const steps = [
   ['plank', 5, -103, '左右拖动，让木梁对准底座'],

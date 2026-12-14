@@ -68,6 +68,33 @@ function versionScripts(gameDir) {
   if (updated !== html) fs.writeFileSync(entry, updated);
 }
 
+// 云端塔按依赖顺序更新 ES 模块引用，子模块变化时入口版本也会更新。
+function versionTower(gameDir) {
+  const versions = new Map();
+  function visit(file) {
+    if (versions.has(file)) {
+      if (!versions.get(file)) throw new Error('模块循环引用 ' + file);
+      return versions.get(file);
+    }
+    versions.set(file, null);
+    const source = fs.readFileSync(file, 'utf8');
+    let updated = source;
+    if (file.endsWith('.html') || file.startsWith(path.join(gameDir, 'src') + path.sep)) {
+      const refs = file.endsWith('.html')
+        ? /((?:href|src)=["'])(\.\/[\w./-]+\.(?:js|css))(?:\?v=[\w.-]+)?(?=["'])/g
+        : /(\bfrom\s+["'])(\.\/[\w./-]+\.js)(?:\?v=[\w.-]+)?(?=["'])/g;
+      updated = source.replace(refs, function (_, prefix, dep) {
+        return prefix + dep + '?v=' + visit(path.resolve(path.dirname(file), dep));
+      });
+      if (updated !== source) fs.writeFileSync(file, updated);
+    }
+    const hash = crypto.createHash('sha256').update(updated).digest('hex').slice(0, 12);
+    versions.set(file, hash);
+    return hash;
+  }
+  visit(path.join(gameDir, 'index.html'));
+}
+
 rmrf(dist);
 fs.mkdirSync(dist, { recursive: true });
 
@@ -102,6 +129,7 @@ for (var g = 0; g < GAMES.length; g++) {
 // wobble-sky-tower 结构与其它项目不同（没有 web/ 子目录）
 var wobSrc = path.join(root, 'wobble-sky-tower');
 if (fs.existsSync(path.join(wobSrc, 'index.html'))) {
+  versionTower(wobSrc);
   var wobDst = path.join(dist, 'wobble-sky-tower');
   fs.mkdirSync(wobDst, { recursive: true });
   fs.copyFileSync(path.join(wobSrc, 'index.html'), path.join(wobDst, 'index.html'));

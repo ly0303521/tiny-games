@@ -1,6 +1,6 @@
 // Matter.js physics wrapper with glue welding, foundation solidification, buoyancy, wind, and undo snapshots
 
-import { createMatterBodyFromSpec, MATERIALS } from './blocks.js';
+import { createMatterBodyFromSpec, MATERIALS } from './blocks.js?v=673960c0483a';
 
 export const WORLD_WIDTH = 420;
 export const GROUND_Y = 660;
