@@ -413,4 +413,50 @@ console.log('\n=== 5. Fuzz-Testing 250 Moves Across Normal / Hardcore / Daily Mo
   );
 }
 
-console.log('\n🎉 ALL 要爆啦 ENGINE, CHAIN-REACTION & RENDERER VERIFICATIONS PASSED!');
+console.log('\n=== 6. Web music startup and recovery ===');
+{
+  const listeners = {};
+  let pending = null;
+  let blocked = true;
+  const track = {
+    paused: true, currentTime: 0,
+    play() {
+      if (blocked) return { catch: reject => reject({ name: 'NotAllowedError' }) };
+      this.paused = false;
+      this.onplaying();
+    },
+    pause() { this.paused = true; this.onpause(); }
+  };
+  const browser = {
+    Audio: function () { return track; },
+    addEventListener(name, handler) { listeners[name] = handler; }
+  };
+  const sandbox = {
+    window: browser, document: browser,
+    setTimeout(fn) { pending = fn; return 1; },
+    clearTimeout() { pending = null; }
+  };
+  const source = require('fs').readFileSync(require.resolve('../src/audio.js'), 'utf8');
+  require('vm').runInNewContext(source, sandbox);
+  const audio = sandbox.Drop7Chain.Audio.createAudio();
+  assert(audio.needsMusicGesture() && track.loop, 'Try to play on the home screen and surface a blocked start');
+  blocked = false;
+  listeners.pointerup();
+  assert(!track.paused && !audio.needsMusicGesture(), 'First gesture should start playback');
+  track.pause();
+  assert(pending, 'Unexpected pause should schedule recovery without game input');
+  pending();
+  assert(!track.paused, 'Playback should recover');
+  browser.hidden = true;
+  listeners.visibilitychange();
+  assert(track.paused && !pending, 'Do not restart in a hidden tab');
+  browser.hidden = false;
+  listeners.visibilitychange();
+  assert(!track.paused, 'Restore playback on return');
+  track.pause();
+  audio.toggleMusic();
+  listeners.pointerup();
+  assert(track.paused && !pending, 'Turning music off must cancel pending recovery');
+}
+
+console.log('\n🎉 ALL 要爆啦 ENGINE, CHAIN-REACTION, AUDIO & RENDERER VERIFICATIONS PASSED!');

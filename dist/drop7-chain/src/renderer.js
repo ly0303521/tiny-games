@@ -500,7 +500,7 @@
       fill: '#312B67',
       stroke: state.musicEnabled ? '#7AE7EC' : '#7067AB',
       color: state.musicEnabled ? '#A0FAF8' : THEME.inkSub,
-      label: state.musicEnabled ? '♫ 音乐开' : '♫ 音乐关',
+      label: state.musicBlocked ? '♫ 点按播放' : state.musicEnabled ? '♫ 音乐开' : '♫ 音乐关',
       fontSize: 14
     });
     drawButton(ctx, state.hitAreas, {
@@ -706,7 +706,7 @@
       fill: '#373164',
       stroke: state.musicEnabled ? '#7AE7EC' : THEME.border,
       color: state.musicEnabled ? '#A0FAF8' : THEME.inkSub,
-      label: '♫',
+      label: state.musicBlocked ? '▶' : '♫',
       fontSize: 18
     });
     if (!state.musicEnabled) {

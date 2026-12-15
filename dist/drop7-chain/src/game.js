@@ -29,6 +29,7 @@
       todayKey: todayKey,
       soundEnabled: audio.isEnabled(),
       musicEnabled: audio.isMusicEnabled(),
+      get musicBlocked() { return audio.needsMusicGesture(); },
       stats: savedStats,
       time: 0,
       toastMsg: '',
@@ -657,6 +658,10 @@
       const id = hit.id;
 
       if (id === 'toggle_music') {
+        if (state.musicBlocked) {
+          audio.unlock();
+          return true;
+        }
         state.musicEnabled = audio.toggleMusic();
         showToast(state.musicEnabled ? '音乐已开启 · 星环漫步' : '音乐已关闭');
         return true;

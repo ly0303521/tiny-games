@@ -9,28 +9,89 @@
     let unlocked = false;
     let hidden = false;
     let interrupted = false;
+    let needsGesture = false;
+    let recoveryTimer = null;
+    let retryDelay = 1000;
     const isWX = typeof wx !== 'undefined' && typeof wx.createInnerAudioContext === 'function';
 
     function savePrefs() {
       if (platform) platform.setStorage(prefsKey, { effects: enabled, music: musicEnabled });
     }
 
+    function shouldPlay() {
+      return unlocked && musicEnabled && !hidden && !interrupted;
+    }
+
+    function cancelRecovery() {
+      clearTimeout(recoveryTimer);
+      recoveryTimer = null;
+    }
+
+    // Only recover an unexpected interruption. A slow download may resume by itself.
+    function recoverAfter(delay, reload) {
+      cancelRecovery();
+      if (!shouldPlay() || needsGesture) return;
+      const position = music.currentTime;
+      recoveryTimer = setTimeout(function () {
+        recoveryTimer = null;
+        if (!shouldPlay() || needsGesture || music.currentTime !== position) return;
+        if (reload) {
+          retryDelay = Math.min(retryDelay * 2, 30000);
+          music.onloadedmetadata = function () {
+            music.onloadedmetadata = null;
+            if (position > 0 && position < music.duration) music.currentTime = position;
+          };
+          music.load();
+        }
+        syncMusic();
+      }, delay);
+    }
+
+    function watchWebMusic() {
+      music.onplaying = function () {
+        needsGesture = false;
+        retryDelay = 1000;
+        cancelRecovery();
+      };
+      music.onpause = music.onended = function () {
+        if (!music.error && (music.paused || music.ended)) recoverAfter(100, false);
+      };
+      music.onwaiting = music.onstalled = function () {
+        if (!music.paused) recoverAfter(Math.max(6000, retryDelay), true);
+      };
+      music.onerror = function () { recoverAfter(retryDelay, true); };
+    }
+
     // Keep a single player across the tutorial, new rounds and the home screen.
     function syncMusic() {
       try {
-        if (!unlocked || !musicEnabled || hidden || interrupted) {
+        if (!shouldPlay()) {
+          cancelRecovery();
           if (music) music.pause();
           return;
         }
         if (!music) {
           music = isWX ? wx.createInnerAudioContext() : new window.Audio();
+          if (!isWX) watchWebMusic();
           music.loop = true;
           music.volume = 0.42;
           music.src = isWX ? 'assets/orbit.mp3' : '../assets/orbit.mp3';
         }
+        if (!isWX) {
+          if (music.error) {
+            if (recoveryTimer === null) recoverAfter(retryDelay, true);
+            return;
+          }
+          if (music.ended) music.currentTime = 0;
+          if (!music.paused) return;
+        }
         const request = music.play();
-        // A browser can require another gesture after resuming from the background.
-        if (request && request.catch) request.catch(function () {});
+        if (request && request.catch) request.catch(function (error) {
+          if (error.name === 'NotAllowedError' && shouldPlay() && music.paused) {
+            needsGesture = true;
+            cancelRecovery();
+          }
+        });
       } catch (_) {
         // Audio support is optional on older clients.
       }
@@ -48,11 +109,20 @@
         syncMusic();
       });
     } else if (typeof document !== 'undefined') {
+      unlocked = true;
       hidden = document.hidden;
+      syncMusic();
       document.addEventListener('visibilitychange', function () {
         hidden = document.hidden;
         syncMusic();
       });
+      // Touch browsers may grant playback only at the end of a tap.
+      function resumeOnGesture() {
+        if (shouldPlay() && music && music.paused) syncMusic();
+      }
+      document.addEventListener('pointerup', resumeOnGesture);
+      document.addEventListener('keydown', resumeOnGesture);
+      window.addEventListener('pageshow', resumeOnGesture);
     }
 
     const CHAIN_NOTES = [
@@ -149,8 +219,12 @@
       isMusicEnabled: function () {
         return musicEnabled;
       },
+      needsMusicGesture: function () {
+        return musicEnabled && needsGesture;
+      },
       toggleMusic: function () {
         musicEnabled = !musicEnabled;
+        needsGesture = false;
         unlocked = true;
         syncMusic();
         savePrefs();
