@@ -1,7 +1,7 @@
 {
   "name": "drop7-chain",
   "version": "1.0.0",
-  "description": "落子成链 · Drop7 (Drop7 Chain) - 零依赖微信小游戏与网页双端经典策略数字连锁消除",
+  "description": "要爆啦 - 零依赖微信小游戏与网页双端经典策略数字连锁消除",
   "scripts": {
     "dev": "python3 -m http.server 8083",
     "test": "node scripts/verify-game.js",

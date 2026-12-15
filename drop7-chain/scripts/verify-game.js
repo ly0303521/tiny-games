@@ -3,6 +3,7 @@ const PRNG = require('../src/prng.js');
 const Engine = require('../src/drop7-engine.js');
 const Renderer = require('../src/renderer.js');
 const Game = require('../src/game.js');
+const Audio = require('../src/audio.js');
 
 function assert(cond, msg) {
   if (!cond) {
@@ -176,17 +177,24 @@ console.log('\n=== 4. Verifying Headless Game Controller + Mock Canvas Renderer 
     onLoop: function (cb) { loopCb = cb; }
   };
 
-  const mockAudio = {
-    unlock: function () {}, isEnabled: function () { return true; }, toggle: function () { return false; },
-    playButton: function () {}, playMoveCol: function () {}, playDrop: function () {},
-    playInvalid: function () {}, playChain: function () {}, playCrack: function () {},
-    playRise: function () {}, playBomb: function () {}, playUndo: function () {},
-    playFullClear: function () {}, playGameOver: function () {}
+  let players = 0;
+  const lifecycle = {};
+  const music = {
+    paused: true, starts: 0,
+    play() { this.paused = false; this.starts++; },
+    pause() { this.paused = true; }
+  };
+  global.wx = {
+    createInnerAudioContext() { players++; return music; },
+    onHide(fn) { lifecycle.hide = fn; },
+    onShow(fn) { lifecycle.show = fn; },
+    onAudioInterruptionBegin(fn) { lifecycle.interrupt = fn; },
+    onAudioInterruptionEnd(fn) { lifecycle.resume = fn; }
   };
 
   const g = Game.createGame({
     platform: mockPlatform,
-    audio: mockAudio,
+    audio: Audio.createAudio(mockPlatform),
     prng: PRNG,
     engine: Engine,
     renderer: Renderer
@@ -198,23 +206,38 @@ console.log('\n=== 4. Verifying Headless Game Controller + Mock Canvas Renderer 
   assert(g.state.hitAreas.some(function (h) { return h.id === 'start_normal'; }), 'Missing start_normal button');
   assert(g.state.hitAreas.some(function (h) { return h.id === 'start_hardcore'; }), 'Missing start_hardcore button');
   assert(g.state.hitAreas.some(function (h) { return h.id === 'start_daily'; }), 'Missing start_daily button');
+  assert(players === 0, 'Wait for a gesture before starting music');
+  tapControl('toggle_music');
+  assert(players === 0 && !g.state.musicEnabled, 'Turning off music should not briefly start it');
+  tapControl('toggle_music');
+  assert(music.loop && music.src === 'assets/orbit.mp3' && !music.paused, 'Missing background track');
+  tapControl('toggle_sound');
+  assert(!g.state.soundEnabled && !music.paused, 'Effects and music must be independent');
+  tapControl('toggle_sound');
+  assert(music.starts === 1, 'Button taps must not restart the music');
+  lifecycle.interrupt();
+  lifecycle.hide();
+  lifecycle.resume();
+  assert(music.paused, 'Do not resume in the background');
+  lifecycle.show();
+  assert(!music.paused, 'Music should resume when visible');
 
   // Tap Hardcore mode button -> auto-opens animated tutorial on first play!
   const hcBtn = g.state.hitAreas.find(function (h) { return h.id === 'start_hardcore'; });
   handlers.onTap(hcBtn.x + 12, hcBtn.y + 12);
   loopCb(0.016);
   assert(g.state.screen === 'play' && g.state.modal === 'rules', 'First play should auto-open rules modal');
-  function tapDemo(id) {
+  function tapControl(id) {
     const hit = g.state.hitAreas.find(h => h.id === id);
-    assert(hit, 'Missing demo control ' + id);
+    assert(hit, 'Missing control ' + id);
     handlers.onTap(hit.x + hit.w / 2, hit.y + hit.h / 2);
     loopCb(0.016);
   }
-  tapDemo('pause_rules');
+  tapControl('pause_rules');
   const demoTime = g.state.demoTime;
   loopCb(2);
   assert(g.state.demoPaused && g.state.demoTime === demoTime, 'Paused tutorial should freeze');
-  tapDemo('replay_rules');
+  tapControl('replay_rules');
   assert(!g.state.demoPaused && g.state.demoTime < 0.05, 'Replay should restart tutorial');
   const beforeDemo = JSON.stringify(g.state.play.engine);
   for (let i = 0; i < 10; i++) loopCb(1);
@@ -226,6 +249,10 @@ console.log('\n=== 4. Verifying Headless Game Controller + Mock Canvas Renderer 
   handlers.onTap(closeRulesBtn.x + 12, closeRulesBtn.y + 12);
   loopCb(0.016);
   assert(g.state.modal === null && g.state.stats.seenRules === true, 'Rules modal did not close cleanly');
+  tapControl('toggle_music');
+  lifecycle.hide();
+  lifecycle.show();
+  assert(music.paused && g.state.soundEnabled, 'Disabled music must stay off on show');
 
   // Drop 1 disc into column 3 via tap on board!
   const layout = g.state.play.layout;
@@ -298,6 +325,9 @@ console.log('\n=== 4. Verifying Headless Game Controller + Mock Canvas Renderer 
   loopCb(0.016);
   assert(g.state.screen === 'play' && g.state.play.engine.mode === 'daily', 'Daily mode failed to start');
   assert(g.state.modal === null, 'Rules modal should NOT re-open after seenRules is true');
+  assert(players === 1 && music.paused, 'New rounds must respect the same music player');
+  delete global.wx;
+  assert(!Audio.createAudio(mockPlatform).isMusicEnabled(), 'Music preference must persist');
 
   console.log('✅ End-to-end headless Game Controller + Mock Canvas Renderer smoke test passed!');
 }
@@ -383,4 +413,4 @@ console.log('\n=== 5. Fuzz-Testing 250 Moves Across Normal / Hardcore / Daily Mo
   );
 }
 
-console.log('\n🎉 ALL DROP7 CHAIN ENGINE, CHAIN-REACTION & RENDERER VERIFICATIONS PASSED!');
+console.log('\n🎉 ALL 要爆啦 ENGINE, CHAIN-REACTION & RENDERER VERIFICATIONS PASSED!');

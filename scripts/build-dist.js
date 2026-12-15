@@ -113,6 +113,11 @@ for (var g = 0; g < GAMES.length; g++) {
   if (['arrow-escape-pop', 'daily-logic-puzzles', 'drop7-chain'].indexOf(id) !== -1) versionScripts(srcGame);
   n += copyDir(path.join(srcGame, 'web'), path.join(dstGame, 'web'), null);
   n += copyDir(path.join(srcGame, 'src'), path.join(dstGame, 'src'), onlyJs);
+  if (id === 'drop7-chain') {
+    n += copyDir(path.join(srcGame, 'assets'), path.join(dstGame, 'assets'), function (name) {
+      return name === 'orbit.mp3';
+    });
+  }
   var bytes = 0;
   function walk(p) {
     fs.readdirSync(p, { withFileTypes: true }).forEach(function (e) {

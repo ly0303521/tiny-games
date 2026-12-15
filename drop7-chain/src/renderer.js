@@ -491,6 +491,19 @@
       fontSize: 14
     });
     drawButton(ctx, state.hitAreas, {
+      id: 'toggle_music',
+      x: 189,
+      y: top,
+      w: 91,
+      h: 40,
+      radius: 20,
+      fill: '#312B67',
+      stroke: state.musicEnabled ? '#7AE7EC' : '#7067AB',
+      color: state.musicEnabled ? '#A0FAF8' : THEME.inkSub,
+      label: state.musicEnabled ? '♫ 音乐开' : '♫ 音乐关',
+      fontSize: 14
+    });
+    drawButton(ctx, state.hitAreas, {
       id: 'toggle_sound',
       x: 290,
       y: top,
@@ -499,7 +512,7 @@
       radius: 20,
       fill: '#312B67',
       stroke: '#7067AB',
-      label: state.soundEnabled ? '音效开' : '静音',
+      label: state.soundEnabled ? '音效开' : '音效关',
       fontSize: 14
     });
     drawPlanet(ctx, y - 205, t);
@@ -512,15 +525,15 @@
     ctx.font = '900 56px "PingFang SC", "Microsoft YaHei", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.strokeText('落子成链', 0, 4);
-    label(ctx, '落子成链', 0, 5, 56, '#F78A52', null, 900);
+    ctx.strokeText('要爆啦', 0, 4);
+    label(ctx, '要爆啦', 0, 5, 56, '#F78A52', null, 900);
     const gold = ctx.createLinearGradient(0, -22, 0, 23);
     gold.addColorStop(0, '#FFFFF1');
     gold.addColorStop(0.5, '#FFF5B2');
     gold.addColorStop(1, '#FFCE53');
-    label(ctx, '落子成链', 0, 0, 56, gold, null, 900);
+    label(ctx, '要爆啦', 0, 0, 56, gold, null, 900);
     ctx.restore();
-    label(ctx, 'D R O P 7    /    C H A I N', 195, y - 35, 13, '#C9C0FF');
+    label(ctx, '7 × 7  数字连锁消除', 195, y - 35, 13, '#C9C0FF');
 
     const s = state.stats;
     const today = s.dailyScores && s.dailyScores[state.todayKey];
@@ -644,7 +657,7 @@
     const hitAreas = state.hitAreas;
     const y = layout.hudY;
 
-    // Left compact icon buttons: Home, Rules, Sound
+    // Left compact icon buttons: Home, Rules, Effects, Music
     drawButton(ctx, hitAreas, {
       id: 'btn_home',
       x: 18,
@@ -683,6 +696,27 @@
       label: state.soundEnabled ? '🔊' : '🔇',
       fontSize: 14
     });
+    drawButton(ctx, hitAreas, {
+      id: 'toggle_music',
+      x: 138,
+      y: y + 8,
+      w: 34,
+      h: 34,
+      radius: 10,
+      fill: '#373164',
+      stroke: state.musicEnabled ? '#7AE7EC' : THEME.border,
+      color: state.musicEnabled ? '#A0FAF8' : THEME.inkSub,
+      label: '♫',
+      fontSize: 18
+    });
+    if (!state.musicEnabled) {
+      ctx.strokeStyle = '#FF889E';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(146, y + 16);
+      ctx.lineTo(164, y + 34);
+      ctx.stroke();
+    }
 
     // Center Score display
     const scoreVal = Math.round(state.play.displayScore);
@@ -690,7 +724,7 @@
     ctx.font = '900 26px "PingFang SC", "Helvetica Neue", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(formatNumber(scoreVal), 212, y + 18, 146);
+    ctx.fillText(formatNumber(scoreVal), 233, y + 18, 110);
 
     const bestForMode =
       eng.mode === 'hardcore'
@@ -702,7 +736,7 @@
     ctx.fillStyle = THEME.inkSub;
     ctx.font = '600 12px "PingFang SC", sans-serif';
     const modeLabel = eng.mode === 'hardcore' ? '硬核' : eng.mode === 'daily' ? '每日' : '经典';
-    ctx.fillText(modeLabel + ' · 最高 ' + formatNumber(bestForMode), 212, y + 40, 146);
+    ctx.fillText(modeLabel + ' · 最高 ' + formatNumber(bestForMode), 233, y + 40, 110);
 
     // Right: NEXT disc capsule
     fillRoundRect(ctx, 294, y + 4, 78, 42, 13, 'rgba(20, 31, 54, 0.92)', THEME.border, 1.2);
@@ -1272,7 +1306,7 @@
       ctx.fillStyle = '#C4BDE7';
       ctx.font = '600 12px "PingFang SC", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('左右滑动选列，松手落子', 195, ty + 82);
+      ctx.fillText('要爆啦  ·  左右滑动选列，松手落子', 195, ty + 82);
     }
   }
 
@@ -1300,7 +1334,7 @@
     ctx.fillStyle = 'rgba(9,5,33,.83)';
     ctx.fillRect(-240, -240, 870, 1324);
     fillRoundRect(ctx, 18, 108, 354, 614, 27, '#211E4B', '#9384EE', 2);
-    label(ctx, '连锁演示', 195, 150, 25, '#FFFFFF', null, 900);
+    label(ctx, '要爆啦 · 连锁演示', 195, 150, 25, '#FFFFFF', null, 900);
     label(ctx, '数字等于横向或纵向连续球数时消除', 195, 186, 14, THEME.inkSub);
     fillRoundRect(ctx, 52, 213, 286, 246, 18, THEME.boardBg);
     for (let i = 0; i < 20; i++) {
@@ -1408,7 +1442,7 @@
         : '🎯 经典模式';
     ctx.fillStyle = THEME.inkSub;
     ctx.font = '700 11.5px "PingFang SC", sans-serif';
-    ctx.fillText(modeTag, 195, cardY + 64);
+    ctx.fillText('要爆啦 · ' + modeTag, 195, cardY + 64);
 
     // Score hero box
     fillRoundRect(ctx, cardX + 20, cardY + 84, cardW - 40, 128, 18, '#2C2856', THEME.border, 1.2);
@@ -1524,7 +1558,10 @@
     const alpha = Math.min(1, state.toastTimer / 0.35);
     ctx.save();
     ctx.globalAlpha = alpha;
-    const ty = Math.max(40, Math.round((safeTop || 12) + 52));
+    // Keep the music and effects controls visible while confirming changes.
+    const ty = state.screen === 'play' && state.play
+      ? state.play.layout.toolbarY + 100
+      : Math.max(28, safeTop + 4) + 48;
     fillRoundRect(ctx, 32, ty, 326, 36, 18, 'rgba(15, 23, 42, 0.94)', 'rgba(56, 189, 248, 0.55)', 1.3);
     ctx.fillStyle = '#F8FAFC';
     ctx.font = '700 12.5px "PingFang SC", sans-serif';

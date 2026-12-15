@@ -28,6 +28,7 @@
       modal: null, // null | 'rules' | 'gameover'
       todayKey: todayKey,
       soundEnabled: audio.isEnabled(),
+      musicEnabled: audio.isMusicEnabled(),
       stats: savedStats,
       time: 0,
       toastMsg: '',
@@ -600,7 +601,7 @@
             ? '每日同种子 ' + eng.dateKey
             : '经典模式';
         text =
-          '🎯《落子成链 · Drop7》[' +
+          '🎯《要爆啦》[' +
           modeName +
           '] 狂砍 ' +
           Renderer.formatNumber(eng.score) +
@@ -610,7 +611,7 @@
           eng.level +
           '，你能破我的纪录吗？';
         title =
-          '落子成链 · 我在' +
+          '《要爆啦》我在' +
           modeName +
           '狂砍 ' +
           Renderer.formatNumber(eng.score) +
@@ -619,10 +620,10 @@
           '连锁），来破纪录！';
       } else {
         text =
-          '🎯《落子成链 · Drop7》经典 7×7 数字连锁消除，历史最高 ' +
+          '🎯《要爆啦》经典 7×7 数字连锁消除，历史最高 ' +
           Renderer.formatNumber(Math.max(state.stats.bestNormal || 0, state.stats.bestHardcore || 0)) +
           ' 分！';
-        title = '落子成链 · Drop7，一局就上头的数字连锁神作！';
+        title = '《要爆啦》挑战数字连锁消除！';
       }
 
       const r = platform.shareResult(text, title);
@@ -654,6 +655,12 @@
     function handleButtonAction(hit) {
       if (!hit) return false;
       const id = hit.id;
+
+      if (id === 'toggle_music') {
+        state.musicEnabled = audio.toggleMusic();
+        showToast(state.musicEnabled ? '音乐已开启 · 星环漫步' : '音乐已关闭');
+        return true;
+      }
 
       if (id === 'toggle_sound') {
         state.soundEnabled = audio.toggle();
@@ -754,11 +761,11 @@
     }
 
     function onDown(x, y) {
-      audio.unlock();
+      const hit = hitTest(x, y);
+      if (!hit || hit.id !== 'toggle_music') audio.unlock();
       pointerConsumed = false;
 
       if (state.modal !== null) {
-        const hit = hitTest(x, y);
         if (hit && handleButtonAction(hit)) {
           pointerConsumed = true;
           return;
@@ -766,7 +773,6 @@
         return;
       }
 
-      const hit = hitTest(x, y);
       if (hit && handleButtonAction(hit)) {
         pointerConsumed = true;
         return;
@@ -852,6 +858,7 @@
 
     function onKey(key, ev) {
       if (state.screen !== 'play' || !state.play) return;
+      audio.unlock();
       if (state.modal === 'rules') {
         if (key === 'Enter' || key === ' ' || key === 'Escape') {
           if (ev && ev.preventDefault) ev.preventDefault();

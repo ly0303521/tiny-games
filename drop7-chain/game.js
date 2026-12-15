@@ -12,7 +12,7 @@ const REWARDED_AD_UNIT_ID = '';
 const platform = Platform.createPlatform({
   rewardedAdUnitId: REWARDED_AD_UNIT_ID
 });
-const audio = Audio.createAudio();
+const audio = Audio.createAudio(platform);
 
 const game = Game.createGame({
   platform: platform,

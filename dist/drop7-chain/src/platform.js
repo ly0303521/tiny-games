@@ -232,7 +232,7 @@
           }
         } catch (_) {}
         wx.shareAppMessage({
-          title: titleText || '落子成链 · Drop7，这波超级连击你破得了吗？',
+          title: titleText || '要爆啦，这波超级连击你破得了吗？',
           imageUrl: imageUrl
         });
         return 'shared';

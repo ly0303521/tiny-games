@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>落子成链 · Drop7 (Drop7 Chain)</title>
+  <title>要爆啦</title>
   <style>
     * {
       box-sizing: border-box;
@@ -56,17 +56,17 @@
 
   <script src="../src/prng.js?v=0fdd800230f5"></script>
   <script src="../src/drop7-engine.js?v=b4c444975c34"></script>
-  <script src="../src/platform.js?v=0fe8eed61b32"></script>
-  <script src="../src/audio.js?v=558cf519564c"></script>
-  <script src="../src/renderer.js?v=3c371340a474"></script>
-  <script src="../src/game.js?v=edc065549c5f"></script>
+  <script src="../src/platform.js?v=f99021aa4801"></script>
+  <script src="../src/audio.js?v=fe29a2582f27"></script>
+  <script src="../src/renderer.js?v=154d0c165b65"></script>
+  <script src="../src/game.js?v=ea7177291b78"></script>
   <script>
     (function () {
       const D = window.Drop7Chain;
       const platform = D.Platform.createPlatform({
         canvas: document.getElementById('game-canvas')
       });
-      const audio = D.Audio.createAudio();
+      const audio = D.Audio.createAudio(platform);
       const game = D.Game.createGame({
         platform: platform,
         audio: audio,

@@ -14,7 +14,7 @@ const action = process.argv[2] || 'preview';
 const appid = process.env.WX_APPID;
 const keyPath = process.env.WX_KEY;
 const version = process.env.WX_VER || '1.0.0';
-const desc = process.env.WX_DESC || '落子成链 · Drop7';
+const desc = process.env.WX_DESC || '要爆啦';
 
 if (!appid || !keyPath) {
   console.error('❌ 请通过环境变量传入 WX_APPID 和 WX_KEY');

@@ -1,7 +1,60 @@
 (function (root) {
-  function createAudio() {
+  function createAudio(platform) {
+    const prefsKey = 'drop7_chain_audio_v1';
+    const prefs = platform ? platform.getStorage(prefsKey, {}) : {};
     let audioCtx = null;
-    let enabled = true;
+    let enabled = prefs.effects !== false;
+    let musicEnabled = prefs.music !== false;
+    let music = null;
+    let unlocked = false;
+    let hidden = false;
+    let interrupted = false;
+    const isWX = typeof wx !== 'undefined' && typeof wx.createInnerAudioContext === 'function';
+
+    function savePrefs() {
+      if (platform) platform.setStorage(prefsKey, { effects: enabled, music: musicEnabled });
+    }
+
+    // Keep a single player across the tutorial, new rounds and the home screen.
+    function syncMusic() {
+      try {
+        if (!unlocked || !musicEnabled || hidden || interrupted) {
+          if (music) music.pause();
+          return;
+        }
+        if (!music) {
+          music = isWX ? wx.createInnerAudioContext() : new window.Audio();
+          music.loop = true;
+          music.volume = 0.42;
+          music.src = isWX ? 'assets/orbit.mp3' : '../assets/orbit.mp3';
+        }
+        const request = music.play();
+        // A browser can require another gesture after resuming from the background.
+        if (request && request.catch) request.catch(function () {});
+      } catch (_) {
+        // Audio support is optional on older clients.
+      }
+    }
+
+    if (isWX) {
+      if (wx.onHide) wx.onHide(function () { hidden = true; syncMusic(); });
+      if (wx.onShow) wx.onShow(function () { hidden = false; syncMusic(); });
+      if (wx.onAudioInterruptionBegin) wx.onAudioInterruptionBegin(function () {
+        interrupted = true;
+        syncMusic();
+      });
+      if (wx.onAudioInterruptionEnd) wx.onAudioInterruptionEnd(function () {
+        interrupted = false;
+        syncMusic();
+      });
+    } else if (typeof document !== 'undefined') {
+      hidden = document.hidden;
+      document.addEventListener('visibilitychange', function () {
+        hidden = document.hidden;
+        syncMusic();
+      });
+    }
+
     const CHAIN_NOTES = [
       523.25, // C5
       587.33, // D5
@@ -90,12 +143,25 @@
     return {
       unlock: function () {
         ensureCtx();
+        unlocked = true;
+        if (musicEnabled && (!music || music.paused)) syncMusic();
+      },
+      isMusicEnabled: function () {
+        return musicEnabled;
+      },
+      toggleMusic: function () {
+        musicEnabled = !musicEnabled;
+        unlocked = true;
+        syncMusic();
+        savePrefs();
+        return musicEnabled;
       },
       isEnabled: function () {
         return enabled;
       },
       toggle: function () {
         enabled = !enabled;
+        savePrefs();
         return enabled;
       },
       playButton: function () {

@@ -1,5 +1,5 @@
 {
-  "description": "《落子成链 · Drop7》零依赖经典策略数字连锁微信小游戏",
+  "description": "《要爆啦》零依赖经典策略数字连锁微信小游戏",
   "packOptions": {
     "ignore": [
       { "type": "folder", "value": "web" },
@@ -28,6 +28,6 @@
   "compileType": "game",
   "libVersion": "3.4.0",
   "appid": "touristappid",
-  "projectname": "drop7-chain",
+  "projectname": "要爆啦",
   "condition": {}
 }
